@@ -1,0 +1,97 @@
+classDiagram
+    direction TB
+
+    class Position {
+        <<record>>
+        +int row
+        +int col
+        +move(Direction d) Position
+    }
+    class Direction {
+        <<enumeration>>
+        UP
+        DOWN
+        LEFT
+        RIGHT
+        +int dRow
+        +int dCol
+    }
+
+    class Tile {
+        <<abstract>>
+        -Position position
+        +getPosition() Position
+        +isWalkable()* boolean
+        +blocksExplosion()* boolean
+        +getSymbol()* char
+    }
+    class FloorTile
+    class ExitTile
+    class LavaTile {
+        -LavaState state
+        +getState() LavaState
+        +setState(LavaState s)
+        +isDangerous() boolean
+    }
+    class LavaState {
+        <<enumeration>>
+        DORMANT
+        WARNING
+        ERUPTING
+    }
+    class Block {
+        <<abstract>>
+        -boolean active
+        +isActive() boolean
+        +destroy() boolean
+        +isDestructible()* boolean
+        #activeSymbol()* char
+    }
+    class IndestructibleBlock
+    class DestructibleBlock
+
+    class GameMap {
+        +int ROWS = 10
+        +int COLS = 14
+        -Tile[][] grid
+        -Map#lt;Character, List#lt;Position#gt;#gt; markers
+        +getTile(Position p) Tile
+        +isInside(Position p) boolean
+        +isWalkable(Position p) boolean
+        +getPlayerSpawn() Position
+        +getEnemySpawns() List~Position~
+        +getBossSpawn() Position
+        +getExit() Position
+        +getTilesOfType(Class~T~ type) List~T~
+        +render() String
+    }
+    class TileFactory {
+        <<factory>>
+        +create(char symbol, Position p)$ Tile
+    }
+    class MapLoader {
+        +load(Path path) GameMap
+    }
+    class MapValidator {
+        +validate(GameMap map)
+        -reachableFrom(GameMap map, Position start) Set~Position~
+    }
+    class InvalidMapException
+
+    Tile <|-- FloorTile
+    Tile <|-- ExitTile
+    Tile <|-- LavaTile
+    Tile <|-- Block
+    Block <|-- IndestructibleBlock
+    Block <|-- DestructibleBlock
+    LavaTile --> LavaState
+    Tile --> Position
+    Position ..> Direction
+    GameMap "1" *-- "140" Tile : grid
+    MapLoader ..> TileFactory : memakai
+    MapLoader ..> GameMap : membuat
+    MapValidator ..> GameMap : memeriksa
+    TileFactory ..> Tile : membuat
+    Exception <|-- InvalidMapException
+    InvalidMapException <.. MapLoader : melempar
+    MapValidator ..> InvalidMapException : melempar
