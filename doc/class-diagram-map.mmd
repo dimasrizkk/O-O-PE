@@ -28,10 +28,31 @@ classDiagram
     class FloorTile
     class ExitTile
     class LavaTile {
-        -LavaState state
+        -LavaPhase phase
+        -int eruptionCount
+        -double elapsed
+        +update(double deltaSeconds)
+        +reset()
         +getState() LavaState
-        +setState(LavaState s)
         +isDangerous() boolean
+        +getEruptionCount() int
+    }
+    class LavaPhase {
+        <<interface>>
+        +type() LavaState
+        +duration() double
+        +next() LavaPhase
+        +symbol() char
+        +isDangerous() boolean
+    }
+    class DormantPhase {
+        +DURATION = 3.0
+    }
+    class WarningPhase {
+        +DURATION = 1.0
+    }
+    class EruptingPhase {
+        +DURATION = 1.0
     }
     class LavaState {
         <<enumeration>>
@@ -84,7 +105,11 @@ classDiagram
     Tile <|-- Block
     Block <|-- IndestructibleBlock
     Block <|-- DestructibleBlock
-    LavaTile --> LavaState
+    LavaTile o-- LavaPhase : phase
+    LavaPhase <|.. DormantPhase
+    LavaPhase <|.. WarningPhase
+    LavaPhase <|.. EruptingPhase
+    LavaPhase ..> LavaState
     Tile --> Position
     Position ..> Direction
     GameMap "1" *-- "140" Tile : grid
