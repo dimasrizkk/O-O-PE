@@ -1,0 +1,146 @@
+@startuml class-diagram-gameloop
+' Nangor Blast — Diagram 2: rencana game loop per-frame (flowchart F09.3, hlm 49)
+' Tiap frame: EnemyTask, PlayerActionTask, BombMapTask jalan paralel (invokeAll)
+' -> render (PRINT MAP) -> cek game over -> ulang.
+' Abu = <<rencana>> (belum di kode, nama dapat berubah). Putih = sudah ada (detail di diagram 1).
+
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+hide empty members
+
+skinparam class {
+  BackgroundColor White
+  BorderColor #444444
+  BackgroundColor<<rencana>> #F2F2F2
+  BorderColor<<rencana>> #9E9E9E
+  BackgroundColor<<tim>> #FFF3CD
+  BorderColor<<tim>> #C9A227
+}
+
+title Nangor Blast — Rencana Game Loop (F09.3)
+
+' ---------------- sudah ada (ringkas) ----------------
+class GameEngine
+class GameContext
+class GameConfig
+interface Renderer
+interface Tickable
+
+' ---------------- loop ----------------
+package "engine.loop" {
+  class GameLoop <<rencana>> {
+    -pool: ExecutorService [3 thread bernama]
+    -tasks: List<FrameTask>
+    -commandQueue: BlockingQueue<Command>
+    +start()
+    +runFrame()
+    +pause()
+    +resume()
+    +restart()
+  }
+  interface FrameTask <<rencana>> {
+    +call(): Void
+  }
+  abstract class "TickTask<T extends Tickable>" as TickTask <<rencana>> {
+    #targets(ctx: GameContext): Collection<T>
+    +call(): Void
+  }
+  class EnemyTask <<rencana>> {
+    thread: enemy-loop
+  }
+  class BombMapTask <<rencana>> {
+    thread: bomb-map-loop
+  }
+  class PlayerActionTask <<rencana>> {
+    thread: player-action
+  }
+  class GameClock <<rencana>> {
+    +now(): double
+    +delta(): double
+    +freeze()
+    +unfreeze()
+  }
+}
+
+' ---------------- input ----------------
+package "engine.input" {
+  class InputThread <<rencana>> {
+    thread: input-thread
+    +run()
+  }
+  interface Command <<rencana>> {
+    +execute(ctx: GameContext)
+  }
+  class MoveCommand <<rencana>>
+  class PlaceBombCommand <<rencana>>
+  class SelectBombTypeCommand <<rencana>>
+  class DetonateCommand <<rencana>>
+  class PauseCommand <<rencana>>
+}
+
+' ---------------- aturan permainan ----------------
+package "engine.rules" {
+  class GameInitializer <<rencana>> {
+    +initialize(ctx: GameContext)
+  }
+  class GameTimer <<rencana>> {
+    +tick(dt: double)
+    +isExpired(): boolean
+  }
+  class GameOverChecker <<rencana>> {
+    +check(ctx: GameContext): GameState
+  }
+  class ScoreManager <<rencana>> {
+    +onEnemyDefeated(e: EnemyDefeatedEvent)
+    +applyWinBonus(ctx: GameContext)
+  }
+}
+
+package "engine.event" {
+  class EventBus <<rencana>> {
+    +subscribe<E extends GameEvent>(type: Class<E>, h: Consumer<E>)
+    +publish(event: GameEvent)
+  }
+  interface GameEvent <<rencana>>
+  class EnemyDefeatedEvent <<rencana>>
+}
+
+class MapLoader <<tim>>
+
+' ---------------- relasi ----------------
+GameEngine *-- GameLoop
+GameLoop o-- "3" FrameTask
+GameLoop --> GameClock
+GameLoop --> Renderer : PRINT MAP
+GameLoop --> GameOverChecker : IS GAME OVER?
+GameLoop --> GameContext
+
+TickTask ..|> FrameTask
+EnemyTask --|> TickTask
+BombMapTask --|> TickTask
+PlayerActionTask ..|> FrameTask
+TickTask ..> Tickable : update()
+PlayerActionTask --> Command : ambil dari queue
+BombMapTask --> GameTimer
+
+InputThread --> GameConfig : key binding
+InputThread ..> Command : buat
+InputThread --> GameLoop : offer(Command)
+MoveCommand ..|> Command
+PlaceBombCommand ..|> Command
+SelectBombTypeCommand ..|> Command
+DetonateCommand ..|> Command
+PauseCommand ..|> Command
+
+GameEngine --> GameInitializer : start / restart
+GameInitializer --> MapLoader
+GameInitializer --> GameContext
+
+EnemyDefeatedEvent ..|> GameEvent
+EventBus o-- "*" GameEvent
+ScoreManager ..> EventBus : subscribe
+ScoreManager --> GameContext
+
+@enduml

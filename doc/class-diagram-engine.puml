@@ -1,0 +1,231 @@
+@startuml class-diagram-engine
+' Nangor Blast — Diagram 1: struktur Engine & Game Flow
+' Putih  = sudah ada di kode
+' Kuning = <<tim>> kelas milik anggota lain, titik sambung ke engine
+' Game loop per-frame ada di class-diagram-gameloop.puml
+
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+hide empty members
+
+skinparam class {
+  BackgroundColor White
+  BorderColor #444444
+  BackgroundColor<<tim>> #FFF3CD
+  BorderColor<<tim>> #C9A227
+  BackgroundColor<<sementara>> #F2F2F2
+}
+
+title Nangor Blast — Struktur Engine & Game Flow
+
+package "engine" {
+  class GameEngine {
+    -config: GameConfig
+    -screen: ScreenManager
+    -context: GameContext
+    -renderer: Renderer
+    +run()
+    -startGame()
+  }
+  class GameContext {
+    -worldLock: ReentrantLock
+    -stateManager: GameStateManager
+    -score: int
+    -remainingTime: double
+    +withLock(action: Runnable)
+    +withLockGet<T>(action: Supplier<T>): T
+    +getGameState(): GameState
+    +addScore(amount: int)
+    +reset(initialTime: double)
+  }
+  class GameStateManager {
+    -current: AtomicReference<GameState>
+    -listeners: List<GameStateListener>
+    +transitionTo(next: GameState)
+    +addListener(l: GameStateListener)
+    +{static} canTransition(from, to): boolean
+  }
+  interface GameStateListener {
+    +onStateChanged(from: GameState, to: GameState)
+  }
+  enum GameState {
+    MENU
+    PLAYING
+    PAUSED
+    WIN
+    LOSE
+  }
+  class GameConfig {
+    -props: Properties
+    -keyBindings: EnumMap<GameAction, Character>
+    +{static} load(path: Path): GameConfig
+    +timerSeconds(): int
+    +frameMillis(): int
+    +mapFile(): Path
+    +keyFor(action: GameAction): char
+  }
+  enum GameAction {
+    MOVE_UP / DOWN / LEFT / RIGHT
+    PLACE_BOMB
+    SELECT_NORMAL
+    SELECT_PUMPED
+    DETONATE
+    PAUSE
+  }
+  class GameSnapshot <<record>> {
+    +width: int
+    +height: int
+    +tiles: char[][]
+    +items: List<RenderItem>
+    +hud: Hud
+  }
+  class RenderItem <<record>> {
+    +position: Position
+    +symbol: char
+    +layer: RenderLayer
+  }
+  class Hud <<record>> {
+    +lives, score, remainingSeconds: int
+    +selectedBomb: String
+    +bossStatus: String
+  }
+  class StaticMapPreview <<sementara>> {
+    +{static} load(file: Path, hud: Hud): GameSnapshot
+  }
+}
+
+package "ui" {
+  interface Renderer {
+    +render(snapshot: GameSnapshot)
+    +setStatusMessage(message: String)
+  }
+  class LanternaRenderer
+  class HudRenderer {
+    +draw(tg, x, y, hud: Hud)
+  }
+  class SymbolTheme {
+    +{static} styleFor(symbol: char): Style
+  }
+  class ScreenManager {
+    +{static} open(): ScreenManager
+    +readKey(): KeyStroke
+    +pollKey(): KeyStroke
+    +showLines(lines, footer)
+    +close()
+  }
+  interface "UiScreen<R>" as UiScreen {
+    +show(screen: ScreenManager): R
+  }
+  class MainMenuScreen
+  class HowToPlayScreen
+}
+
+package "exception" {
+  abstract class GameException {
+    extends RuntimeException
+  }
+  class ConfigException
+  class GameInitException
+  class IllegalStateTransitionException
+  class RenderException
+}
+
+package "common (kontrak bersama)" {
+  interface Tickable {
+    +update(dtSeconds: double, ctx: GameContext)
+  }
+  interface Renderable {
+    +getPosition(): Position
+    +getSymbol(): char
+    +getLayer(): RenderLayer
+  }
+  class Position <<record>> {
+    +x: int
+    +y: int
+    +translate(d: Direction): Position
+    +manhattan(other: Position): int
+  }
+  enum Direction {
+    UP
+    DOWN
+    LEFT
+    RIGHT
+  }
+  enum RenderLayer {
+    TILE, BLOCK, POWER_UP, BOMB
+    ENEMY, PLAYER, EXPLOSION, WARNING
+  }
+}
+
+package "Kelas anggota lain (nama menyesuaikan)" {
+  class GameMap <<tim>>
+  class Player <<tim>>
+  class Enemy <<tim>>
+  class Bomb <<tim>>
+  class Explosion <<tim>>
+  class Block <<tim>>
+  class PowerUp <<tim>>
+}
+
+' ---------------- engine ----------------
+GameEngine *-- GameContext
+GameEngine --> GameConfig
+GameEngine --> Renderer
+GameEngine --> ScreenManager
+GameEngine --> MainMenuScreen
+GameEngine --> HowToPlayScreen
+GameEngine ..> StaticMapPreview
+GameContext *-- GameStateManager
+GameStateManager --> GameState
+GameStateManager o-- "*" GameStateListener
+GameConfig --> GameAction
+GameSnapshot *-- "*" RenderItem
+GameSnapshot *-- Hud
+
+' ---------------- ui ----------------
+LanternaRenderer ..|> Renderer
+LanternaRenderer *-- HudRenderer
+LanternaRenderer ..> SymbolTheme
+LanternaRenderer --> ScreenManager
+Renderer ..> GameSnapshot
+MainMenuScreen ..|> UiScreen : R = Choice
+HowToPlayScreen ..|> UiScreen : R = Void
+
+' ---------------- exception ----------------
+ConfigException --|> GameException
+GameInitException --|> GameException
+IllegalStateTransitionException --|> GameException
+RenderException --|> GameException
+
+' ---------------- common ----------------
+Renderable --> Position
+Renderable --> RenderLayer
+Position ..> Direction
+
+' ---------------- titik sambung dengan tim ----------------
+GameContext o-- GameMap
+GameContext o-- Player
+GameContext o-- "*" Enemy
+GameContext o-- "*" Bomb
+GameContext o-- "*" Explosion
+GameContext o-- "*" Block
+GameContext o-- "*" PowerUp
+Player ..|> Renderable
+Enemy ..|> Tickable
+Enemy ..|> Renderable
+Bomb ..|> Tickable
+Bomb ..|> Renderable
+Explosion ..|> Tickable
+Explosion ..|> Renderable
+Block ..|> Renderable
+PowerUp ..|> Renderable
+
+legend right
+  putih = sudah ada di kode
+  kuning <<tim>> = kelas anggota lain (titik sambung)
+  abu <<sementara>> = diganti MapLoader tim
+endlegend
+
+@enduml
