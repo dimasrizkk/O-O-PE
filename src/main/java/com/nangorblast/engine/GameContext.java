@@ -16,7 +16,7 @@ public class GameContext {
 
     private final ReentrantLock worldLock = new ReentrantLock();
 
-    private volatile GameState gameState = GameState.MENU;
+    private final GameStateManager stateManager = new GameStateManager();
     private int score;
     private double remainingTime;
 
@@ -53,12 +53,12 @@ public class GameContext {
         }
     }
 
-    public GameState getGameState() {
-        return gameState;
+    public GameStateManager getStateManager() {
+        return stateManager;
     }
 
-    public void setGameState(GameState gameState) {
-        this.gameState = gameState;
+    public GameState getGameState() {
+        return stateManager.getState();
     }
 
     public int getScore() {

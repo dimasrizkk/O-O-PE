@@ -54,7 +54,9 @@ Key binding dapat diubah di `config/game.properties`.
 ```
 src/main/java/com/nangorblast/
   common/    kontrak bersama: Position, Direction, Tickable, Renderable
-  engine/    GameContext, GameState, game loop & thread
+  engine/    GameEngine, GameContext, GameState, GameConfig, game loop & thread
+  ui/        ScreenManager (Lanterna), Renderer, menu & layar lain
+  exception/ hierarki GameException
 config/      game.properties, maps/red_mountain.txt
 doc/         dokumen (PDF)
 ```
@@ -82,4 +84,4 @@ doc/         dokumen (PDF)
 | F06 | Power-Up | Belum |
 | F07 | Map Red Mountain + Lava Tile | Belum |
 | F08 | Score | Belum |
-| F09 | Game Flow (menu, state, game process, game over, pause) | Belum |
+| F09 | Game Flow (menu, state, game process, game over, pause) | Sebagian: menu utama, How to Play, GameState |
