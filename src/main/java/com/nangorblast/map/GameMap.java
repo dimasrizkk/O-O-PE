@@ -1,0 +1,79 @@
+package com.nangorblast.map;
+
+import com.nangorblast.common.Position;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Map yang sudah dimuat: grid Tile 14 x 10 dan posisi titik spawn. */
+public class GameMap {
+    public static final int WIDTH = 14;
+    public static final int HEIGHT = 10;
+
+    private final Tile[][] grid;
+    private final Map<Character, List<Position>> markers;
+
+    /** @param grid grid[y][x], y = baris, x = kolom */
+    public GameMap(Tile[][] grid, Map<Character, List<Position>> markers) {
+        this.grid = grid;
+        Map<Character, List<Position>> copy = new HashMap<>();
+        markers.forEach((symbol, positions) -> copy.put(symbol, List.copyOf(positions)));
+        this.markers = Collections.unmodifiableMap(copy);
+    }
+
+    public boolean isInside(Position p) {
+        return p.isInside(WIDTH, HEIGHT);
+    }
+
+    public Tile getTile(Position p) {
+        if (!isInside(p)) {
+            throw new IndexOutOfBoundsException("Posisi di luar map: " + p);
+        }
+        return grid[p.y()][p.x()];
+    }
+
+    public boolean isWalkable(Position p) {
+        return isInside(p) && getTile(p).isWalkable();
+    }
+
+    public List<Position> getMarkers(char symbol) {
+        return markers.getOrDefault(symbol, List.of());
+    }
+
+    public Position getPlayerSpawn() { return getMarkers('P').get(0); }
+    public List<Position> getEnemySpawns() { return getMarkers('E'); }
+    public Position getBossSpawn() { return getMarkers('B').get(0); }
+    public Position getExit() { return getMarkers('X').get(0); }
+
+    public <T extends Tile> List<T> getTilesOfType(Class<T> type) {
+        List<T> result = new ArrayList<>();
+        for (Tile[] row : grid) {
+            for (Tile tile : row) {
+                if (type.isInstance(tile)) {
+                    result.add(type.cast(tile));
+                }
+            }
+        }
+        return result;
+    }
+
+    /** Restart (F00.4): semua block berdiri lagi dan semua Lava kembali ke DORMANT. */
+    public void reset() {
+        getTilesOfType(Block.class).forEach(Block::restore);
+        getTilesOfType(LavaTile.class).forEach(LavaTile::reset);
+    }
+
+    public String render() {
+        StringBuilder sb = new StringBuilder();
+        for (Tile[] row : grid) {
+            for (Tile tile : row) {
+                sb.append(tile.getSymbol());
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+}
