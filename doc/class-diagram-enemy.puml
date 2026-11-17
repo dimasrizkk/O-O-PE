@@ -19,6 +19,10 @@ package com.nangorblast.common {
 }
 
 package com.nangorblast.enemy {
+    class EnemyFactory {
+    + {static} createNormalEnemy(spawnPos : Position, behavior : EnemyBehavior, ctx : GameContext) : NormalEnemy
+    + {static} createBoss(mapType : String, spawnPos : Position, ctx : GameContext) : Boss
+  }
 
   enum EnemyBehavior {
     PATROL
@@ -54,6 +58,7 @@ package com.nangorblast.enemy {
     + isAlive() : boolean
     + getScoreValue() : int
     # canMoveTo(target : Position, ctx : GameContext) : boolean
+    # findNearestAlivePlayer(ctx : GameContext) : Player
   }
 
   ' F05.2 Normal Enemy (1 health, 100 score, deteksi 3 tile, BFS chase)
@@ -91,7 +96,7 @@ package com.nangorblast.enemy {
     + getState() : BossState
     + getWarningTiles() : List<Position>
     + getActiveAttackTiles() : List<Position>
-    # chooseAttack(playerPos : Position, ctx : GameContext) : AttackPattern
+    # chooseAttack(players : List<Player>, ctx : GameContext) : AttackPattern
     # {abstract} onEnterPhaseTwo() : void
     # {abstract} triggersVulnerability(attack : AttackPattern) : boolean
   }
@@ -110,38 +115,41 @@ package com.nangorblast.enemy {
   interface AttackPattern {
     + getName() : String
     + getDuration(phase : int) : double
-    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
-    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+    + canExecute(bossPos : Position, players : List<Player>, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, players : List<Player>, phase : int, ctx : GameContext) : List<Position>
   }
 
   class HeavyPunchAttack implements AttackPattern {
     + getName() : String
     + getDuration(phase : int) : double
-    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
-    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+    + canExecute(bossPos : Position, players : List<Player>, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, players : List<Player>, phase : int, ctx : GameContext) : List<Position>
   }
 
   class SpinAttack implements AttackPattern {
     + getName() : String
     + getDuration(phase : int) : double
-    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
-    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+    + canExecute(bossPos : Position, players : List<Player>, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, players : List<Player>, phase : int, ctx : GameContext) : List<Position>
   }
 
   class BeamAttack implements AttackPattern {
     + getName() : String
     + getDuration(phase : int) : double
-    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
-    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+    + canExecute(bossPos : Position, players : List<Player>, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, players : List<Player>, phase : int, ctx : GameContext) : List<Position>
   }
 
   class GroundSlamAttack implements AttackPattern {
     + getName() : String
     + getDuration(phase : int) : double
-    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
-    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+    + canExecute(bossPos : Position, players : List<Player>, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, players : List<Player>, phase : int, ctx : GameContext) : List<Position>
   }
 
+
+  EnemyFactory ..> NormalEnemy : creates >
+  EnemyFactory ..> Hades : creates >
   NormalEnemy --> EnemyBehavior
   NormalEnemy --> EnemyState
   Boss --> BossState
