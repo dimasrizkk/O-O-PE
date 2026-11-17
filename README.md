@@ -49,39 +49,27 @@ Log permainan ditulis ke `logs/nangor-blast.log` (bukan ke layar).
 
 Key binding dapat diubah di `config/game.properties`.
 
-## Struktur Repository
-
-```
-src/main/java/com/nangorblast/
-  common/    kontrak bersama: Position, Direction, Tickable, Renderable
-  engine/    GameEngine, GameContext, GameState, GameConfig, game loop & thread
-  ui/        ScreenManager (Lanterna), Renderer, menu & layar lain
-  exception/ hierarki GameException
-config/      game.properties, maps/red_mountain.txt
-doc/         dokumen (PDF)
-```
-
 ## Pembagian Tugas
 
-| Nama / NIM | Peran | Tanggung jawab |
-|---|---|---|
-| TODO | Engine & Game Flow (integrator) | Game loop & thread, GameState, menu, pause/restart, timer, score, render terminal, build, README, logging |
-| TODO | TODO | TODO |
-| TODO | TODO | TODO |
-| TODO | TODO | TODO |
+| NIM | Nama | Fitur | Tugas |
+|---|---|---|---|
+| 18225011 | Azka Atha'Us Salam | F04, F07, F00 (validasi map) | - Membuat class diagram map, block, dan lava tile<br>- Mengimplementasikan hierarki Tile dan Block (Indestructible, Destructible) beserta TileFactory<br>- Membuat MapLoader dan MapValidator (cek jumlah spawn dan jalur dengan BFS)<br>- Mengimplementasikan siklus Lava Tile (Dormant, Warning, Erupting) dengan State pattern<br>- Menyiapkan map Red Mountain dan reset map saat restart<br>- Menggabungkan class diagram kelompok, menyusun buklet, dan merekap log activity |
+| 18225013 | Ahmad Ibrahim Alhakim | F01, F02, F03, F06 | - Membuat class diagram player, bomb, explosion, dan power-up<br>- Mengimplementasikan Player (gerak, nyawa, respawn, pilih bomb)<br>- Mengimplementasikan Normal Bomb, Pumped Bomb, dan Remote Bomb beserta BombFactory<br>- Mengimplementasikan Explosion dan perhitungan area ledakan<br>- Mengimplementasikan Power-Up beserta efeknya ke Player |
+| 18225055 | Dimas Nurizki Falah | F00, F08, F09 | - Membuat repository GitHub dan setup build (Gradle, Makefile, logging)<br>- Membuat class diagram engine dan rencana game loop<br>- Mengimplementasikan GameEngine, GameContext, game loop, dan thread<br>- Mengimplementasikan inisialisasi permainan, pause, dan restart<br>- Mengimplementasikan menu, render terminal (Lanterna), HUD, timer, dan score<br>- Mengintegrasikan bagian anggota lain dan menulis README |
+| 18225057 | Tio Christian Doly Silitonga | F05 | - Membuat class diagram enemy dan boss Hades<br>- Mengimplementasikan Normal Enemy (patrol dan chase dengan BFS)<br>- Mengimplementasikan Boss Hades (dua fase, warning, cooldown, dan fase rentan)<br>- Mengimplementasikan pola serangan Boss (Heavy Punch, Spin, Beam, Ground Slam) |
 
 ## Daftar Fitur
 
-| Kode | Fitur | Status |
-|---|---|---|
-| — | Build Gradle, Makefile, logging SLF4J | Selesai |
-| F00 | Inisialisasi permainan, validasi map, restart | Belum |
-| F01 | Player | Belum |
-| F02 | Bomb (Normal, Pumped, Remote) | Belum |
-| F03 | Explosion | Belum |
-| F04 | Block | Belum |
-| F05 | Enemy (Normal + Boss Hades) | Belum |
-| F06 | Power-Up | Belum |
-| F07 | Map Red Mountain + Lava Tile | Belum |
-| F08 | Score | Belum |
-| F09 | Game Flow (menu, state, game process, game over, pause) | Sebagian: menu utama, How to Play, GameState |
+| Kode | Fitur | Penanggung Jawab | Status |
+|---|---|---|---|
+| — | Build Gradle, Makefile, logging SLF4J | Dimas | Selesai |
+| F00 | Inisialisasi permainan, validasi map, restart | Dimas (inisialisasi, restart), Azka (validasi map) | Sebagian |
+| F01 | Player | Hakim | Belum |
+| F02 | Bomb (Normal, Pumped, Remote) | Hakim | Belum |
+| F03 | Explosion | Hakim | Belum |
+| F04 | Block (Indestructible, Destructible) | Azka | Sebagian |
+| F05 | Enemy (Normal Enemy dan Boss Hades) | Tio | Belum |
+| F06 | Power-Up | Hakim | Belum |
+| F07 | Map Red Mountain dan Lava Tile | Azka | Sebagian |
+| F08 | Score | Dimas | Sebagian |
+| F09 | Game Flow (menu, state, game process, game over, pause) | Dimas | Sebagian |
