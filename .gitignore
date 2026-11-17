@@ -1,4 +1,26 @@
-out/
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Runtime
+logs/
+*.log
+
+# Java
+*.class
+hs_err_pid*
+
+# IDE
 .idea/
 *.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+out/
+
+# OS
 .DS_Store
+Thumbs.db
