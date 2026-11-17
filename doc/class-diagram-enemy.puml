@@ -1,0 +1,150 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+package com.nangorblast.common {
+  interface Renderable {
+    + getPosition() : Position
+    + getSymbol() : char
+    + getLayer() : RenderLayer
+  }
+
+  interface Tickable {
+    + update(dtSeconds : double, ctx : GameContext) : void
+  }
+
+  enum RenderLayer {
+    ENEMY
+    WARNING
+  }
+}
+
+package com.nangorblast.enemy {
+
+  enum EnemyBehavior {
+    PATROL
+    CHASE
+  }
+
+  enum EnemyState {
+    PATROL
+    CHASE
+  }
+
+  enum BossState {
+    COOLDOWN
+    WARNING
+    ATTACKING
+  }
+
+  ' F05.1 Atribut Enemy + kontrak Renderable & Tickable
+  abstract class Enemy implements com.nangorblast.common.Renderable, com.nangorblast.common.Tickable {
+    # position : Position
+    # direction : Direction
+    # health : int
+    # speed : double
+    # scoreValue : int
+    # active : boolean
+    # moveAccumulator : double
+    + Enemy(position : Position, health : int, speed : double, scoreValue : int)
+    + getPosition() : Position
+    + getLayer() : RenderLayer
+    + {abstract} getSymbol() : char
+    + {abstract} update(dtSeconds : double, ctx : GameContext) : void
+    + takeDamage(amount : int) : void
+    + isAlive() : boolean
+    + getScoreValue() : int
+    # canMoveTo(target : Position, ctx : GameContext) : boolean
+  }
+
+  ' F05.2 Normal Enemy (1 health, 100 score, deteksi 3 tile, BFS chase)
+  class NormalEnemy extends Enemy {
+    - behavior : EnemyBehavior
+    - state : EnemyState
+    - patrolPath : List<Position>
+    - patrolIndex : int
+    - detectionRange : int
+    + NormalEnemy(position : Position, behavior : EnemyBehavior, patrolPath : List<Position>, speed : double)
+    + getSymbol() : char
+    + update(dtSeconds : double, ctx : GameContext) : void
+    - stepPatrol(ctx : GameContext) : void
+    - stepChase(playerPos : Position, ctx : GameContext) : void
+    - findNextDirectionBFS(start : Position, goal : Position, ctx : GameContext) : Direction
+  }
+
+  ' F05.3.1 Aturan Umum Boss (warning 1s, cooldown 5s, vulnerable 4s, 2 fase)
+  abstract class Boss extends Enemy {
+    # maxHealth : int
+    # currentPhase : int
+    # state : BossState
+    # currentAttack : AttackPattern
+    # lastAttack : AttackPattern
+    # attacks : List<AttackPattern>
+    # stateTimer : double
+    # vulnerableTimer : double
+    # vulnerable : boolean
+    # lockedTargetTiles : List<Position>
+    + Boss(position : Position, maxHealth : int, speed : double, scoreValue : int)
+    + getSymbol() : char
+    + update(dtSeconds : double, ctx : GameContext) : void
+    + takeDamage(amount : int) : void
+    + isVulnerable() : boolean
+    + getState() : BossState
+    + getWarningTiles() : List<Position>
+    + getActiveAttackTiles() : List<Position>
+    # chooseAttack(playerPos : Position, ctx : GameContext) : AttackPattern
+    # {abstract} onEnterPhaseTwo() : void
+    # {abstract} triggersVulnerability(attack : AttackPattern) : boolean
+  }
+
+  ' F05.3.4 Boss Red Mountain - Hades (8 HP, 500 score, rentan setelah HeavyPunch & SpinAttack)
+  class Hades extends Boss {
+    - arenaMin : Position
+    - arenaMax : Position
+    + Hades(position : Position, arenaMin : Position, arenaMax : Position)
+    # onEnterPhaseTwo() : void
+    # triggersVulnerability(attack : AttackPattern) : boolean
+    + isInsideArena(pos : Position) : boolean
+  }
+
+  ' Strategy Pattern untuk pola serangan Boss
+  interface AttackPattern {
+    + getName() : String
+    + getDuration(phase : int) : double
+    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+  }
+
+  class HeavyPunchAttack implements AttackPattern {
+    + getName() : String
+    + getDuration(phase : int) : double
+    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+  }
+
+  class SpinAttack implements AttackPattern {
+    + getName() : String
+    + getDuration(phase : int) : double
+    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+  }
+
+  class BeamAttack implements AttackPattern {
+    + getName() : String
+    + getDuration(phase : int) : double
+    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+  }
+
+  class GroundSlamAttack implements AttackPattern {
+    + getName() : String
+    + getDuration(phase : int) : double
+    + canExecute(bossPos : Position, playerPos : Position, ctx : GameContext) : boolean
+    + computeTargetTiles(bossPos : Position, bossDir : Direction, playerPos : Position, phase : int, ctx : GameContext) : List<Position>
+  }
+
+  NormalEnemy --> EnemyBehavior
+  NormalEnemy --> EnemyState
+  Boss --> BossState
+  Boss o-- "1..*" AttackPattern : uses >
+}
+@enduml
