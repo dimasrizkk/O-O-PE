@@ -9,12 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /** Map yang sudah dimuat: grid Tile 14 x 10 dan posisi titik spawn. */
-public class GameMap {
+public final class GameMap {
     public static final int WIDTH = 14;
     public static final int HEIGHT = 10;
 
     private final Tile[][] grid;
     private final Map<Character, List<Position>> markers;
+    private final Position remoteDetonatorPosition;
 
     /** @param grid grid[y][x], y = baris, x = kolom */
     public GameMap(Tile[][] grid, Map<Character, List<Position>> markers) {
@@ -22,6 +23,7 @@ public class GameMap {
         Map<Character, List<Position>> copy = new HashMap<>();
         markers.forEach((symbol, positions) -> copy.put(symbol, List.copyOf(positions)));
         this.markers = Collections.unmodifiableMap(copy);
+        this.remoteDetonatorPosition = placeRemoteDetonator();
     }
 
     public boolean isInside(Position p) {
@@ -47,6 +49,38 @@ public class GameMap {
     public List<Position> getEnemySpawns() { return getMarkers('E'); }
     public Position getBossSpawn() { return getMarkers('B').get(0); }
     public Position getExit() { return getMarkers('X').get(0); }
+
+    // remote detonator ditaruh di D yang paling jauh dari spawn player,
+    // jadi tiap load map posisinya pasti sama
+    private Position placeRemoteDetonator() {
+        List<Position> spawns = getMarkers('P');
+        if (spawns.isEmpty()) {
+            return null;
+        }
+        Position spawn = spawns.get(0);
+        DestructibleBlock target = null;
+        for (DestructibleBlock block : getTilesOfType(DestructibleBlock.class)) {
+            if (target == null
+                    || block.getPosition().manhattan(spawn) > target.getPosition().manhattan(spawn)) {
+                target = block;
+            }
+        }
+        if (target == null) {
+            return null;
+        }
+        target.setHidesRemoteDetonator(true);
+        return target.getPosition();
+    }
+
+    // null kalau map-nya ga punya destructible block sama sekali
+    public Position getRemoteDetonatorPosition() {
+        return remoteDetonatorPosition;
+    }
+
+    // dipake buat cek damage lava ke player (enemy ga kena lava)
+    public boolean isLavaDangerous(Position p) {
+        return isInside(p) && getTile(p) instanceof LavaTile lava && lava.isDangerous();
+    }
 
     public <T extends Tile> List<T> getTilesOfType(Class<T> type) {
         List<T> result = new ArrayList<>();
