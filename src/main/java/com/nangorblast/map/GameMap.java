@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Map yang sudah dimuat: grid Tile 14 x 10 dan posisi titik spawn. */
-public class GameMap {
+public final class GameMap {
     public static final int WIDTH = 14;
     public static final int HEIGHT = 10;
 
