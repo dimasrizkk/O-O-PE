@@ -4,7 +4,7 @@ import com.nangorblast.map.LavaState;
 
 public final class EruptingPhase implements LavaPhase {
     public static final EruptingPhase INSTANCE = new EruptingPhase();
-    /** Spek tidak menyebut durasi erupsi. Sementara 1 detik, menunggu jawaban QnA asisten. */
+    // durasi erupsi dibebasin asisten, 1 detik aja biar masih sempet kabur pas warning
     public static final double DURATION = 1.0;
 
     private EruptingPhase() {
