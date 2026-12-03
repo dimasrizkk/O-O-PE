@@ -9,11 +9,11 @@ public class BombFactory {
             throw new IllegalArgumentException("Tipe bomb tidak boleh null");
         }
         switch(type){
-            case(NORMAL):
+            case NORMAL:
                 return new NormalBomb(pos, owner, baseRange);
-            case(PUMPED):
+            case PUMPED:
                 return new PumpedBomb(pos, owner, baseRange);
-            case(REMOTE):
+            case REMOTE:
                 return new RemoteBomb(pos, owner, baseRange);
             default :
                 throw new IllegalArgumentException("Tipe bomb tidak dikenal: "+type);

@@ -3,7 +3,7 @@ package com.nangorblast.player;
 import com.nangorblast.bomb.Bomb;
 import com.nangorblast.bomb.BombFactory;
 import com.nangorblast.bomb.BombManager;
-import com.nangorblast.bomb.BombPlacementException;
+import com.nangorblast.exception.BombPlacementException;
 import com.nangorblast.bomb.BombType;
 import com.nangorblast.common.Damageable;
 import com.nangorblast.common.Direction;
