@@ -6,6 +6,7 @@ import com.nangorblast.engine.GameSnapshot.Hud;
 import com.nangorblast.engine.GameSnapshot.RenderItem;
 
 import javax.swing.JPanel;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -23,13 +24,22 @@ class GamePanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    static final int TILE = 48;
+    private static final int TILE = 48;
     private static final int MARGIN = 24;
     private static final int HEADER_H = 64;
     private static final int FOOTER_H = 40;
     private static final int BORDER = 6;
     private static final int HUD_W = 232;
     private static final int LOW_TIME_SECONDS = 30;
+    private static final Font STATUS_FONT = new Font(Font.MONOSPACED, Font.BOLD, 14);
+    private static final String[] HEART = {
+            ".##.##.",
+            "#######",
+            "#######",
+            ".#####.",
+            "..###..",
+            "...#..."
+    };
 
     private final int mapCols;
     private final int mapRows;
@@ -48,7 +58,6 @@ class GamePanel extends JPanel {
         this.baseH = HEADER_H + MARGIN + mapPixelH() + MARGIN + FOOTER_H;
         setPreferredSize(new Dimension(baseW, baseH));
         setBackground(INK);
-        setDoubleBuffered(true);
     }
 
     void setSnapshot(GameSnapshot snapshot) {
@@ -113,7 +122,7 @@ class GamePanel extends JPanel {
         int titleY = (HEADER_H - 4 - PixelFont.height(titleScale)) / 2;
         PixelFont.drawShadowed(g, "NANGOR BLAST", MARGIN, titleY, titleScale, CREAM, OUTLINE);
 
-        String sub = "MAP C - RED MOUNTAIN";
+        String sub = "MAP C RED MOUNTAIN";
         int subScale = 2;
         int subX = baseW - MARGIN - PixelFont.width(sub, subScale);
         PixelFont.draw(g, sub, subX, (HEADER_H - 4 - PixelFont.height(subScale)) / 2, subScale, AMBER);
@@ -138,7 +147,7 @@ class GamePanel extends JPanel {
                 .sorted(Comparator.comparing(RenderItem::layer))
                 .forEach(item -> TileArt.drawItem(g, item.symbol(),
                         ox + item.position().x() * TILE, oy + item.position().y() * TILE,
-                        TILE, t, item.layer() == RenderLayer.WARNING));
+                        TILE, t, item.layer()));
     }
 
     private void drawHud(Graphics2D g, Hud hud, int x, int y, double t) {
@@ -195,7 +204,7 @@ class GamePanel extends JPanel {
         legend(g, lx, cy, 'o', "BOMB", '^', "ERUPSI");
     }
 
-    private void row(Graphics2D g, String label, String value, int lx, int vx, int y, java.awt.Color valueColor) {
+    private void row(Graphics2D g, String label, String value, int lx, int vx, int y, Color valueColor) {
         PixelFont.draw(g, label, lx, y, 2, INK);
         PixelFont.draw(g, value, vx, y, 2, valueColor);
     }
@@ -220,26 +229,18 @@ class GamePanel extends JPanel {
         boolean isItem = "PEBo".indexOf(symbol) >= 0;
         if (isItem) {
             TileArt.drawTile(g, '.', x, y, size, 0, 0, 0);
-            TileArt.drawItem(g, symbol, x, y, size, 0, false);
+            TileArt.drawItem(g, symbol, x, y, size, 0, RenderLayer.ENEMY);
         } else {
             TileArt.drawTile(g, symbol, x, y, size, 0, 0, 0);
         }
     }
 
     private void heart(Graphics2D g, int x, int y) {
-        String[] shape = {
-                ".##.##.",
-                "#######",
-                "#######",
-                ".#####.",
-                "..###..",
-                "...#..."
-        };
         int p = 2;
         g.setColor(DANGER);
-        for (int r = 0; r < shape.length; r++) {
-            for (int c = 0; c < shape[r].length(); c++) {
-                if (shape[r].charAt(c) == '#') {
+        for (int r = 0; r < HEART.length; r++) {
+            for (int c = 0; c < HEART[r].length(); c++) {
+                if (HEART[r].charAt(c) == '#') {
                     g.fillRect(x + c * p, y + r * p + 1, p, p);
                 }
             }
@@ -256,7 +257,7 @@ class GamePanel extends JPanel {
         if (!msg.isEmpty()) {
             // pesan status bisa panjang dan ada huruf kecil, jadi pakai font biasa aja
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14));
+            g.setFont(STATUS_FONT);
             g.setColor(CREAM);
             g.drawString(msg, MARGIN, y + 26);
         }
