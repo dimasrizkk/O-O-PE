@@ -6,6 +6,7 @@ import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameSnapshot;
 import com.nangorblast.engine.GameState;
 import com.nangorblast.engine.rules.GameOverChecker;
+import com.nangorblast.engine.rules.ScoreManager;
 import com.nangorblast.exception.GameLoopException;
 import com.nangorblast.player.Player;
 import com.nangorblast.ui.Renderer;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -46,6 +48,7 @@ public class GameLoop implements AutoCloseable {
     private final GameContext ctx;
     private final Renderer renderer;
     private final GameOverChecker gameOverChecker;
+    private final ScoreManager scoreManager = new ScoreManager();
     private final GameClock clock;
     private final long frameNanos;
     /** Tiap task punya executor 1-thread sendiri supaya nama thread-nya tetap (enemy-loop, dst.). */
@@ -125,8 +128,15 @@ public class GameLoop implements AutoCloseable {
         if (!ctx.getStateManager().is(GameState.PLAYING)) {
             return;
         }
-        ctx.withLockGet(() -> gameOverChecker.check(ctx))
-                .ifPresent(end -> ctx.getStateManager().transitionTo(end));
+        // Cek dan bonus WIN dalam satu lock, supaya sisa timer yang dihitung sama
+        // dengan saat kondisi WIN terpenuhi. LOSE tidak mendapat bonus (F08).
+        ctx.withLockGet(() -> {
+            Optional<GameState> end = gameOverChecker.check(ctx);
+            if (end.isPresent() && end.get() == GameState.WIN) {
+                scoreManager.applyWinBonus(ctx);
+            }
+            return end;
+        }).ifPresent(end -> ctx.getStateManager().transitionTo(end));
     }
 
     private void sleepUntilNextFrame(long frameStart) {
