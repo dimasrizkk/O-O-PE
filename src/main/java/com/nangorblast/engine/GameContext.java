@@ -1,5 +1,7 @@
 package com.nangorblast.engine;
 
+import com.nangorblast.map.GameMap;
+
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
@@ -19,9 +21,9 @@ public class GameContext {
     private final GameStateManager stateManager = new GameStateManager();
     private int score;
     private double remainingTime;
+    private GameMap currentMap;
 
     // TODO(integrasi): tambahkan atribut F00.1 ketika kelas tim tersedia:
-    //   private GameMap currentMap;
     //   private Player player;
     //   private final List<Enemy> enemies = new ArrayList<>();
     //   private final List<Bomb> bombs = new ArrayList<>();
@@ -75,6 +77,15 @@ public class GameContext {
 
     public void setRemainingTime(double remainingTime) {
         this.remainingTime = remainingTime;
+    }
+
+    /** Map yang sedang dimainkan; null sebelum {@code GameInitializer} berjalan. */
+    public GameMap getCurrentMap() {
+        return currentMap;
+    }
+
+    public void setCurrentMap(GameMap currentMap) {
+        this.currentMap = currentMap;
     }
 
     /** Mengembalikan nilai awal untuk game baru / restart (F00.2, F00.4). */

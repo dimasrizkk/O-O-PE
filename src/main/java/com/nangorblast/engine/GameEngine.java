@@ -2,6 +2,8 @@ package com.nangorblast.engine;
 
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
+import com.nangorblast.engine.loop.SnapshotBuilder;
+import com.nangorblast.engine.rules.GameInitializer;
 import com.nangorblast.exception.GameInitException;
 import com.nangorblast.ui.LanternaRenderer;
 import com.nangorblast.ui.Renderer;
@@ -17,7 +19,8 @@ import java.util.List;
 /**
  * Pengatur alur program: menu utama, How to Play, dan sesi permainan.
  *
- * <p>Tahap sekarang: "Start Game" menampilkan map statis (preview). Game loop
+ * <p>Tahap sekarang: "Start Game" memuat map lewat {@link GameInitializer} lalu
+ * menampilkannya sekali (belum bergerak). Game loop
  * per-frame sesuai flowchart F09.3 menyusul pada tahap berikutnya.
  */
 public class GameEngine {
@@ -30,12 +33,14 @@ public class GameEngine {
     private final Renderer renderer;
     private final MainMenuScreen mainMenu = new MainMenuScreen();
     private final HowToPlayScreen howToPlay;
+    private final GameInitializer initializer;
 
     public GameEngine(GameConfig config, ScreenManager screen) {
         this.config = config;
         this.screen = screen;
         this.renderer = new LanternaRenderer(screen, "NANGOR BLAST - Red Mountain");
         this.howToPlay = new HowToPlayScreen(config);
+        this.initializer = new GameInitializer(config.mapFile(), config.timerSeconds());
     }
 
     /** Loop menu utama sampai pemain memilih Exit (F09.1.2). */
@@ -52,10 +57,8 @@ public class GameEngine {
     }
 
     private void startGame() throws IOException {
-        context.reset(config.timerSeconds());
-        GameSnapshot snapshot;
         try {
-            snapshot = StaticMapPreview.load(config.mapFile(), initialHud());
+            initializer.initialize(context);
         } catch (GameInitException e) {
             // F00.3 no. 7: map tidak valid -> tampilkan pesan, permainan tidak dimulai
             log.error("Inisialisasi gagal", e);
@@ -64,8 +67,8 @@ public class GameEngine {
             return;
         }
 
-        context.getStateManager().transitionTo(GameState.PLAYING);
-        renderer.setStatusMessage("Preview map statis. Tekan Esc untuk kembali ke menu.");
+        GameSnapshot snapshot = context.withLockGet(() -> SnapshotBuilder.build(context, initialHud()));
+        renderer.setStatusMessage("Map belum bergerak (game loop menyusul). Tekan Esc untuk kembali ke menu.");
         renderer.render(snapshot);
         waitForEscape();
 

@@ -1,0 +1,57 @@
+package com.nangorblast.engine.rules;
+
+import com.nangorblast.engine.GameContext;
+import com.nangorblast.engine.GameState;
+import com.nangorblast.map.GameMap;
+import com.nangorblast.map.MapLoader;
+import com.nangorblast.map.MapValidator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+
+/**
+ * Menyiapkan satu sesi permainan (F00.1, F00.2, F00.3): memuat dan memvalidasi
+ * map, mengisi {@link GameContext}, lalu mengubah state menjadi PLAYING.
+ */
+public class GameInitializer {
+
+    private static final Logger log = LoggerFactory.getLogger(GameInitializer.class);
+
+    private final Path mapFile;
+    private final int timerSeconds;
+    private final MapLoader loader;
+    private final MapValidator validator;
+
+    public GameInitializer(Path mapFile, int timerSeconds) {
+        this(mapFile, timerSeconds, new MapLoader(), new MapValidator());
+    }
+
+    GameInitializer(Path mapFile, int timerSeconds, MapLoader loader, MapValidator validator) {
+        this.mapFile = mapFile;
+        this.timerSeconds = timerSeconds;
+        this.loader = loader;
+        this.validator = validator;
+    }
+
+    /**
+     * Game baru dari menu (MENU -> PLAYING).
+     *
+     * @throws com.nangorblast.exception.GameInitException jika map tidak terbaca atau
+     *         tidak valid (F00.3 no. 7); state tetap MENU sehingga permainan tidak dimulai
+     */
+    public void initialize(GameContext ctx) {
+        GameMap map = loader.load(mapFile);
+        validator.validate(map);
+
+        ctx.withLock(() -> {
+            ctx.reset(timerSeconds);
+            ctx.setCurrentMap(map);
+            // TODO(integrasi): buat Player di map.getPlayerSpawn(), Normal Enemy di
+            //   map.getEnemySpawns(), Hades di map.getBossSpawn(); kosongkan list Bomb,
+            //   Explosion, dan PowerUp.
+        });
+        log.info("Map {} dimuat, timer {} detik", mapFile, timerSeconds);
+        ctx.getStateManager().transitionTo(GameState.PLAYING);
+    }
+}
