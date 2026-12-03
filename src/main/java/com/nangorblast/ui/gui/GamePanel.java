@@ -9,10 +9,13 @@ import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 import static com.nangorblast.ui.gui.GuiTheme.*;
 
@@ -32,6 +35,7 @@ class GamePanel extends JPanel {
     private static final int HUD_W = 232;
     private static final int LOW_TIME_SECONDS = 30;
     private static final Font STATUS_FONT = new Font(Font.MONOSPACED, Font.BOLD, 14);
+    private static final Font PAGE_FONT = new Font(Font.MONOSPACED, Font.BOLD, 16);
     private static final String[] HEART = {
             ".##.##.",
             "#######",
@@ -50,6 +54,17 @@ class GamePanel extends JPanel {
 
     private transient volatile GameSnapshot snapshot;
     private volatile String status = "";
+    // yang lagi ditampilin: map game, menu utama, atau halaman teks (How to Play)
+    enum View { GAME, MENU, PAGE }
+
+    private volatile View view = View.GAME;
+    private transient volatile List<String> menuOptions = List.of();
+    private volatile int menuSelected;
+    private transient volatile List<String> pageLines = List.of();
+
+    // tulisan gede di tengah map, dipake buat pause / menang / kalah
+    private volatile String bannerTitle;
+    private volatile String bannerSub;
 
     GamePanel(int mapCols, int mapRows) {
         this.mapCols = mapCols;
@@ -66,6 +81,26 @@ class GamePanel extends JPanel {
 
     void setStatus(String status) {
         this.status = status == null ? "" : status;
+    }
+
+    void showGame() {
+        view = View.GAME;
+    }
+
+    void showMenu(List<String> options, int selected) {
+        menuOptions = List.copyOf(options);
+        menuSelected = selected;
+        view = View.MENU;
+    }
+
+    void showPage(List<String> lines) {
+        pageLines = List.copyOf(lines);
+        view = View.PAGE;
+    }
+
+    void setBanner(String title, String sub) {
+        this.bannerTitle = title;
+        this.bannerSub = sub;
     }
 
     private int mapPixelW() {
@@ -94,9 +129,19 @@ class GamePanel extends JPanel {
             g.translate((getWidth() - baseW * scale) / 2, (getHeight() - baseH * scale) / 2);
             g.scale(scale, scale);
 
-            g.setColor(CREAM);
-            g.fillRect(0, 0, baseW, baseH);
+            drawBackdrop(g, t);
             drawHeader(g);
+
+            if (view == View.MENU) {
+                drawMenu(g, t);
+                drawFooter(g);
+                return;
+            }
+            if (view == View.PAGE) {
+                drawPage(g);
+                drawFooter(g);
+                return;
+            }
 
             GameSnapshot snap = snapshot;
             int mapX = MARGIN;
@@ -106,6 +151,7 @@ class GamePanel extends JPanel {
                 drawMap(g, snap, mapX + BORDER, mapY + BORDER, t);
                 drawHud(g, snap.hud(), mapX + mapPixelW() + MARGIN, mapY, t);
             }
+            drawBanner(g, mapX, mapY);
             drawFooter(g);
         } finally {
             g.dispose();
@@ -128,9 +174,213 @@ class GamePanel extends JPanel {
         PixelFont.draw(g, sub, subX, (HEADER_H - 4 - PixelFont.height(subScale)) / 2, subScale, AMBER);
     }
 
+    private void drawMenu(Graphics2D g, double t) {
+        int top = HEADER_H + MARGIN;
+        // jejeran karakter biar menunya ga sepi
+        char[] cast = {'P', 'o', 'E', 'E', 'B'};
+        int size = 64;
+        int gap = 24;
+        int rowW = cast.length * size + (cast.length - 1) * gap;
+        int x = (baseW - rowW) / 2;
+        for (char c : cast) {
+            TileArt.drawTile(g, '.', x, top + 16, size, 0, 0, t);
+            TileArt.drawItem(g, c, x, top + 16, size, t, RenderLayer.ENEMY);
+            x += size + gap;
+        }
+
+        int btnW = 360;
+        int btnH = 56;
+        int btnX = (baseW - btnW) / 2;
+        int y = top + 16 + size + 40;
+        List<String> options = menuOptions;
+        for (int i = 0; i < options.size(); i++) {
+            boolean selected = i == menuSelected;
+            g.setColor(SHADOW);
+            g.fillRect(btnX + 6, y + 6, btnW, btnH);
+            g.setColor(INK);
+            g.fillRect(btnX, y, btnW, btnH);
+            g.setColor(selected ? LAVA : CREAM_DARK);
+            g.fillRect(btnX + 4, y + 4, btnW - 8, btnH - 8);
+            String label = (i + 1) + "  " + options.get(i);
+            int s = 3;
+            PixelFont.draw(g, label, btnX + (btnW - PixelFont.width(label, s)) / 2,
+                    y + (btnH - PixelFont.height(s)) / 2, s, selected ? CREAM : INK);
+            y += btnH + 20;
+        }
+    }
+
+    // baris yang diawali "# " jadi judul. Judul pertama jadi judul halaman,
+    // bagian sisanya dibagi dua kolom biar muat satu layar
+    private void drawPage(Graphics2D g) {
+        int x = MARGIN;
+        int y = HEADER_H + MARGIN;
+        int w = baseW - 2 * MARGIN;
+        int h = baseH - FOOTER_H - MARGIN - y;
+        g.setColor(SHADOW);
+        g.fillRect(x + 6, y + 6, w, h);
+        g.setColor(INK);
+        g.fillRect(x, y, w, h);
+        g.setColor(CREAM_DARK);
+        g.fillRect(x + 4, y + 4, w - 8, h - 8);
+
+        List<String> lines = pageLines;
+        String title = "";
+        List<List<String>> sections = new ArrayList<>();
+        for (String line : lines) {
+            if (line.startsWith("# ") && title.isEmpty()) {
+                title = line.substring(2);
+            } else if (line.startsWith("# ")) {
+                sections.add(new ArrayList<>(List.of(line)));
+            } else if (!sections.isEmpty() && !line.isBlank()) {
+                List<String> section = sections.get(sections.size() - 1);
+                String text = line.strip();
+                // baris yang mulai huruf kecil itu lanjutan kalimat sebelumnya, digabung aja
+                if (section.size() > 1 && Character.isLowerCase(text.charAt(0))) {
+                    section.set(section.size() - 1, section.get(section.size() - 1).strip() + " " + text);
+                } else {
+                    section.add(line);
+                }
+            }
+        }
+
+        PixelFont.draw(g, title, x + 24, y + 20, 3, LAVA);
+        g.setColor(LAVA);
+        g.fillRect(x + 24, y + 20 + PixelFont.height(3) + 10, w - 48, 3);
+
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(PAGE_FONT);
+        int colTop = y + 20 + PixelFont.height(3) + 28;
+        int colW = (w - 48 - 32) / 2;
+        int half = (sections.size() + 1) / 2;
+        drawColumn(g, sections.subList(0, half), x + 24, colTop, colW);
+        drawColumn(g, sections.subList(half, sections.size()), x + 24 + colW + 32, colTop, colW);
+    }
+
+    private void drawColumn(Graphics2D g, List<List<String>> sections, int x, int y, int width) {
+        FontMetrics fm = g.getFontMetrics();
+        int cy = y;
+        for (List<String> section : sections) {
+            PixelFont.draw(g, section.get(0).substring(2), x, cy, 3, INK);
+            cy += PixelFont.height(3) + 14;
+            for (String line : section.subList(1, section.size())) {
+                for (String part : wrap(line.strip(), fm, width - 12)) {
+                    g.setColor(INK);
+                    g.drawString(part, x + 12, cy + 15);
+                    cy += 23;
+                }
+            }
+            cy += 22;
+        }
+    }
+
+    // potong per kata biar teks panjang turun ke baris baru, ga kepotong
+    private static List<String> wrap(String text, FontMetrics fm, int width) {
+        List<String> out = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (String word : text.split(" ")) {
+            String next = current.isEmpty() ? word : current + " " + word;
+            if (fm.stringWidth(next) > width && !current.isEmpty()) {
+                out.add(current.toString());
+                current = new StringBuilder("  " + word);
+            } else {
+                current = new StringBuilder(next);
+            }
+        }
+        out.add(current.toString());
+        return out;
+    }
+
+    // latar Red Mountain: langit malam kemerahan, gunung, gunung berapi, percikan api
+    private void drawBackdrop(Graphics2D g, double t) {
+        int bandH = 24;
+        Color[] sky = {
+                new Color(0x241A2E), new Color(0x2C1C2E), new Color(0x36202D),
+                new Color(0x43232B), new Color(0x522628), new Color(0x632A24),
+                new Color(0x742F20), new Color(0x86361C)
+        };
+        int skyBottom = baseH * 3 / 4;
+        for (int y = 0; y < skyBottom; y += bandH) {
+            int i = Math.min(sky.length - 1, y * sky.length / skyBottom);
+            g.setColor(sky[i]);
+            g.fillRect(0, y, baseW, bandH);
+        }
+
+        // gunung belakang
+        int step = 8;
+        g.setColor(new Color(0x3A2433));
+        for (int x = 0; x < baseW; x += step) {
+            int top = (int) (baseH * 0.58 + 40 * Math.sin(x / 90.0) + 22 * Math.sin(x / 37.0 + 1));
+            g.fillRect(x, top - top % step, step, baseH);
+        }
+
+        // gunung berapi di kanan, biar tengahnya kosong buat menu
+        int cx = (int) (baseW * 0.8);
+        int peak = (int) (baseH * 0.36);
+        for (int x = cx - 300; x < cx + 300; x += step) {
+            int dist = Math.abs(x - cx);
+            int top = dist < 28 ? peak + 8 : peak + (int) ((dist - 28) * 0.85);
+            g.setColor(x < cx ? new Color(0x2E2030) : new Color(0x26192A));
+            g.fillRect(x, top - top % step, step, baseH);
+        }
+        // kawah sama aliran lava yang nyala pelan
+        float glow = (float) (0.6 + 0.4 * Math.sin(t * 2));
+        g.setColor(new Color(LAVA.getRed(), LAVA.getGreen(), LAVA.getBlue(), (int) (120 + 100 * glow)));
+        g.fillRect(cx - 24, peak, 48, 10);
+        g.setColor(FLAME);
+        g.fillRect(cx - 16, peak, 32, 4);
+        g.setColor(LAVA);
+        int lx = cx - 4;
+        for (int y = peak + 10; y < baseH; y += step) {
+            lx += (int) Math.round(Math.sin(y / 23.0) * 4);
+            g.fillRect(lx, y, step, step);
+        }
+
+        // tanah depan
+        g.setColor(SHADOW);
+        for (int x = 0; x < baseW; x += step) {
+            int top = (int) (baseH * 0.82 + 14 * Math.sin(x / 50.0 + 2));
+            g.fillRect(x, top - top % step, step, baseH);
+        }
+
+        // percikan api yang naik
+        for (int i = 0; i < 36; i++) {
+            int ex = (i * 137 + (int) (8 * Math.sin(t + i))) % baseW;
+            int range = baseH / 2;
+            int ey = baseH - (int) ((t * (18 + i % 5 * 6) + i * 53) % range);
+            g.setColor(i % 3 == 0 ? FLAME : (i % 3 == 1 ? AMBER : LAVA));
+            g.fillRect(ex, ey, 3, 3);
+        }
+    }
+
+    private void drawBanner(Graphics2D g, int mapX, int mapY) {
+        String title = bannerTitle;
+        if (title == null) {
+            return;
+        }
+        String sub = bannerSub == null ? "" : bannerSub;
+        // map digelapin dikit biar tulisannya kebaca
+        g.setColor(new Color(INK.getRed(), INK.getGreen(), INK.getBlue(), 190));
+        g.fillRect(mapX, mapY, mapPixelW(), mapPixelH());
+
+        int boxH = 140;
+        int boxY = mapY + (mapPixelH() - boxH) / 2;
+        g.setColor(INK);
+        g.fillRect(mapX, boxY, mapPixelW(), boxH);
+        g.setColor(LAVA);
+        g.fillRect(mapX, boxY, mapPixelW(), 4);
+        g.fillRect(mapX, boxY + boxH - 4, mapPixelW(), 4);
+
+        int titleScale = 7;
+        PixelFont.drawShadowed(g, title, mapX + (mapPixelW() - PixelFont.width(title, titleScale)) / 2,
+                boxY + 24, titleScale, LAVA, OUTLINE);
+        int subScale = 2;
+        PixelFont.draw(g, sub, mapX + (mapPixelW() - PixelFont.width(sub, subScale)) / 2,
+                boxY + 24 + PixelFont.height(titleScale) + 20, subScale, CREAM);
+    }
+
     private void drawMapFrame(Graphics2D g, int x, int y) {
         // bayangan kotak kayak kartu di buklet
-        g.setColor(CREAM_SHADE);
+        g.setColor(SHADOW);
         g.fillRect(x + 6, y + 6, mapPixelW(), mapPixelH());
         g.setColor(INK);
         g.fillRect(x, y, mapPixelW(), mapPixelH());
@@ -152,7 +402,7 @@ class GamePanel extends JPanel {
 
     private void drawHud(Graphics2D g, Hud hud, int x, int y, double t) {
         int h = mapPixelH();
-        g.setColor(CREAM_SHADE);
+        g.setColor(SHADOW);
         g.fillRect(x + 6, y + 6, HUD_W, h);
         g.setColor(INK);
         g.fillRect(x, y, HUD_W, h);
