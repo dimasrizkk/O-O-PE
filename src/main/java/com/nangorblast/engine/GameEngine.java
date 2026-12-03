@@ -1,27 +1,37 @@
 package com.nangorblast.engine;
 
-import com.googlecode.lanterna.input.KeyStroke;
-import com.googlecode.lanterna.input.KeyType;
-import com.nangorblast.engine.loop.SnapshotBuilder;
+import com.nangorblast.engine.input.Command;
+import com.nangorblast.engine.input.GameAction;
+import com.nangorblast.engine.input.InputThread;
+import com.nangorblast.engine.input.KeyBindings;
+import com.nangorblast.engine.loop.BombMapTask;
+import com.nangorblast.engine.loop.EnemyTask;
+import com.nangorblast.engine.loop.GameClock;
+import com.nangorblast.engine.loop.GameLoop;
+import com.nangorblast.engine.loop.PlayerActionTask;
 import com.nangorblast.engine.rules.GameInitializer;
+import com.nangorblast.engine.rules.GameOverChecker;
 import com.nangorblast.exception.GameInitException;
 import com.nangorblast.ui.LanternaRenderer;
 import com.nangorblast.ui.Renderer;
 import com.nangorblast.ui.ScreenManager;
+import com.nangorblast.ui.screen.GameOverScreen;
 import com.nangorblast.ui.screen.HowToPlayScreen;
 import com.nangorblast.ui.screen.MainMenuScreen;
+import com.nangorblast.ui.screen.PauseScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 
 /**
- * Pengatur alur program: menu utama, How to Play, dan sesi permainan.
- *
- * <p>Tahap sekarang: "Start Game" memuat map lewat {@link GameInitializer} lalu
- * menampilkannya sekali (belum bergerak). Game loop
- * per-frame sesuai flowchart F09.3 menyusul pada tahap berikutnya.
+ * Pengatur alur program (Facade): menu utama, How to Play, dan satu sesi
+ * permainan (F09.2). Selama PLAYING, {@link GameLoop} berjalan di thread ini
+ * ({@code game-loop}) dan {@link InputThread} membaca keyboard. Begitu loop
+ * berhenti, engine menampilkan menu pause atau layar game over.
  */
 public class GameEngine {
 
@@ -33,14 +43,18 @@ public class GameEngine {
     private final Renderer renderer;
     private final MainMenuScreen mainMenu = new MainMenuScreen();
     private final HowToPlayScreen howToPlay;
+    private final PauseScreen pauseScreen;
     private final GameInitializer initializer;
+    private final KeyBindings keyBindings;
 
     public GameEngine(GameConfig config, ScreenManager screen) {
         this.config = config;
         this.screen = screen;
         this.renderer = new LanternaRenderer(screen, "NANGOR BLAST - Red Mountain");
         this.howToPlay = new HowToPlayScreen(config);
+        this.pauseScreen = new PauseScreen(config.keyFor(GameAction.PAUSE));
         this.initializer = new GameInitializer(config.mapFile(), config.timerSeconds());
+        this.keyBindings = new KeyBindings(config);
     }
 
     /** Loop menu utama sampai pemain memilih Exit (F09.1.2). */
@@ -67,25 +81,61 @@ public class GameEngine {
             return;
         }
 
-        GameSnapshot snapshot = context.withLockGet(() -> SnapshotBuilder.build(context, initialHud()));
-        renderer.setStatusMessage("Map belum bergerak (game loop menyusul). Tekan Esc untuk kembali ke menu.");
-        renderer.render(snapshot);
-        waitForEscape();
+        BlockingQueue<Command> commands = new LinkedBlockingQueue<>();
+        InputThread input = new InputThread(screen::pollKey, keyBindings, commands);
+        renderer.setStatusMessage("Tekan " + config.keyFor(GameAction.PAUSE) + " atau Esc untuk pause.");
 
-        context.getStateManager().transitionTo(GameState.PAUSED);
-        context.getStateManager().transitionTo(GameState.MENU);
-    }
-
-    private GameSnapshot.Hud initialHud() {
-        return new GameSnapshot.Hud(3, 0, config.timerSeconds(), "Normal", 0, 1, 1, "Hades 8/8");
-    }
-
-    private void waitForEscape() throws IOException {
-        while (true) {
-            KeyStroke key = screen.readKey();
-            if (key == null || key.getKeyType() == KeyType.Escape || key.getKeyType() == KeyType.EOF) {
-                return;
+        try (GameLoop loop = new GameLoop(context, renderer, new GameOverChecker(), new GameClock(),
+                config.frameMillis(),
+                List.of(new EnemyTask(), new PlayerActionTask(commands), new BombMapTask()))) {
+            while (true) {
+                GameState end = play(loop, input, commands);
+                if (end.isGameOver()) {
+                    showGameOver(end);
+                    return;
+                }
+                if (!handlePause()) {
+                    return;
+                }
             }
         }
+    }
+
+    /** Menjalankan loop sampai PAUSED/WIN/LOSE; input hanya dibaca selama loop berjalan. */
+    private GameState play(GameLoop loop, InputThread input, BlockingQueue<Command> commands) {
+        commands.clear();
+        input.start();
+        try {
+            return loop.run();
+        } finally {
+            input.stop();
+            commands.clear();
+        }
+    }
+
+    /** @return true jika permainan dilanjutkan (resume/restart), false jika kembali ke menu */
+    private boolean handlePause() throws IOException {
+        switch (pauseScreen.show(screen)) {
+            case RESUME -> {
+                context.getStateManager().transitionTo(GameState.PLAYING);
+                return true;
+            }
+            case RESTART -> {
+                initializer.restart(context);
+                return true;
+            }
+            default -> {
+                context.getStateManager().transitionTo(GameState.MENU);
+                return false;
+            }
+        }
+    }
+
+    private void showGameOver(GameState end) throws IOException {
+        int score = context.withLockGet(context::getScore);
+        int seconds = context.withLockGet(() -> (int) Math.ceil(context.getRemainingTime()));
+        log.info("Permainan selesai: {}, skor {}", end, score);
+        new GameOverScreen(end, score, seconds).show(screen);
+        context.getStateManager().transitionTo(GameState.MENU);
     }
 }

@@ -54,4 +54,24 @@ public class GameInitializer {
         log.info("Map {} dimuat, timer {} detik", mapFile, timerSeconds);
         ctx.getStateManager().transitionTo(GameState.PLAYING);
     }
+
+    /**
+     * Restart dari menu pause (F00.4, PAUSED -> PLAYING): map yang sama dipakai
+     * lagi, semua block berdiri lagi, Lava kembali DORMANT, score dan timer ke
+     * nilai awal.
+     */
+    public void restart(GameContext ctx) {
+        ctx.withLock(() -> {
+            GameMap map = ctx.getCurrentMap();
+            if (map == null) {
+                throw new IllegalStateException("Restart sebelum initialize()");
+            }
+            map.reset();
+            ctx.reset(timerSeconds);
+            // TODO(integrasi): kembalikan Player ke spawn dengan nyawa/kapasitas/range awal,
+            //   buat ulang Enemy dan Hades, kosongkan Bomb, Explosion, dan PowerUp.
+        });
+        log.info("Permainan di-restart");
+        ctx.getStateManager().transitionTo(GameState.PLAYING);
+    }
 }

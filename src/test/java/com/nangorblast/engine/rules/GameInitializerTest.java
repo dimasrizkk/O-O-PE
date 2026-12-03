@@ -5,6 +5,8 @@ import com.nangorblast.engine.GameSnapshot;
 import com.nangorblast.engine.GameState;
 import com.nangorblast.engine.loop.SnapshotBuilder;
 import com.nangorblast.exception.GameInitException;
+import com.nangorblast.map.LavaState;
+import com.nangorblast.map.LavaTile;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -48,6 +50,24 @@ class GameInitializerTest {
 
         assertThrows(GameInitException.class, () -> init.initialize(ctx));
         assertEquals(GameState.MENU, ctx.getGameState());
+    }
+
+    @Test
+    void restartFromPauseResetsTimerScoreAndLava() {
+        GameInitializer init = new GameInitializer(RED_MOUNTAIN, 300);
+        init.initialize(ctx);
+        ctx.addScore(100);
+        ctx.setRemainingTime(42);
+        LavaTile lava = ctx.getCurrentMap().getTilesOfType(LavaTile.class).get(0);
+        lava.advance(3.5);
+        ctx.getStateManager().transitionTo(GameState.PAUSED);
+
+        init.restart(ctx);
+
+        assertEquals(0, ctx.getScore());
+        assertEquals(300, ctx.getRemainingTime());
+        assertEquals(LavaState.DORMANT, lava.getState());
+        assertEquals(GameState.PLAYING, ctx.getGameState());
     }
 
     @Test
