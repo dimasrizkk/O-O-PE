@@ -34,18 +34,21 @@ public class EnemyTask extends TickTask<Tickable> {
             }
             targets.add(enemy);
         }
-        // abis semua enemy gerak, cek ada yang nabrak player atau ngga
-        targets.add(EnemyTask::hitPlayerOnContact);
+        // abis semua enemy gerak, cek player ketabrak atau kena jurus Hades
+        targets.add(EnemyTask::hitPlayer);
         return targets;
     }
 
-    private static void hitPlayerOnContact(double dtSeconds, GameContext ctx) {
+    private static void hitPlayer(double dtSeconds, GameContext ctx) {
         Player player = ctx.getPlayer();
         if (player == null || !player.isAlive()) {
             return;
         }
         for (Enemy enemy : ctx.getEnemies()) {
-            if (enemy.isAlive() && enemy.getPosition().equals(player.getPosition())) {
+            boolean nabrak = enemy.isAlive() && enemy.getPosition().equals(player.getPosition());
+            boolean kenaJurus = enemy instanceof Boss boss && boss.isTileInActiveAttack(player.getPosition());
+            if (nabrak || kenaJurus) {
+                // abis kena, player kebal sebentar jadi ga langsung habis nyawanya
                 player.takeDamage(1);
                 return;
             }
