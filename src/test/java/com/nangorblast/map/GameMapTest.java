@@ -40,4 +40,13 @@ class GameMapTest {
         assertFalse(map.isLavaDangerous(new Position(1, 1)));
         assertFalse(map.isLavaDangerous(new Position(-1, 0)));
     }
+
+    @Test
+    void semuaLavaErupsiBarengan() {
+        map.updateLava(3.1); // lewat dormant 3 detik + warning 1 detik
+        map.updateLava(1.0);
+        for (LavaTile lava : map.getTilesOfType(LavaTile.class)) {
+            assertEquals(LavaState.ERUPTING, lava.getState());
+        }
+    }
 }

@@ -94,6 +94,11 @@ public final class GameMap {
         return result;
     }
 
+    // semua lava dimajuin bareng tiap tick, jadi erupsinya pasti barengan (hasil asistensi 2)
+    public void updateLava(double dtSeconds) {
+        getTilesOfType(LavaTile.class).forEach(lava -> lava.advance(dtSeconds));
+    }
+
     /** Restart (F00.4): semua block berdiri lagi dan semua Lava kembali ke DORMANT. */
     public void reset() {
         getTilesOfType(Block.class).forEach(Block::restore);
