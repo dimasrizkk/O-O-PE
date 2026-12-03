@@ -6,6 +6,7 @@ import com.nangorblast.engine.GameState;
 import com.nangorblast.engine.rules.GameInitializer;
 import com.nangorblast.engine.rules.GameOverChecker;
 import com.nangorblast.exception.GameLoopException;
+import com.nangorblast.player.Player;
 import com.nangorblast.ui.Renderer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -119,6 +120,30 @@ class GameLoopTest {
 
         GameLoopException e = assertThrows(GameLoopException.class, () -> loopWith(broken).runFrame());
         assertEquals("rusak", e.getCause().getMessage());
+    }
+
+    @Test
+    void winAddsScoreBonusOnce() {
+        // Timer 1 detik dari setUp, 3 nyawa: bonus 3 x 100 + 1 x 10.
+        ctx.addScore(500);
+        ctx.getEnemies().clear();
+        ctx.setPlayer(new Player(ctx.getMap().getExit()));
+
+        loopWith().runFrame();
+
+        assertEquals(GameState.WIN, ctx.getGameState());
+        assertEquals(500 + 310, ctx.getScore());
+    }
+
+    @Test
+    void loseGetsNoBonus() {
+        ctx.addScore(500);
+        ctx.setRemainingTime(0);
+
+        loopWith().runFrame();
+
+        assertEquals(GameState.LOSE, ctx.getGameState());
+        assertEquals(500, ctx.getScore());
     }
 
     private static FrameTask recording(String name, Set<String> threads) {
