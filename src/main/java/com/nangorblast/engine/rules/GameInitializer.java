@@ -2,9 +2,11 @@ package com.nangorblast.engine.rules;
 
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameState;
+import com.nangorblast.enemy.EnemyFactory;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.map.MapLoader;
 import com.nangorblast.map.MapValidator;
+import com.nangorblast.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,9 +49,7 @@ public class GameInitializer {
         ctx.withLock(() -> {
             ctx.reset(timerSeconds);
             ctx.setCurrentMap(map);
-            // TODO(integrasi): buat Player di map.getPlayerSpawn(), Normal Enemy di
-            //   map.getEnemySpawns(), Hades di map.getBossSpawn(); kosongkan list Bomb,
-            //   Explosion, dan PowerUp.
+            spawnEntities(ctx, map);
         });
         log.info("Map {} dimuat, timer {} detik", mapFile, timerSeconds);
         ctx.getStateManager().transitionTo(GameState.PLAYING);
@@ -68,10 +68,19 @@ public class GameInitializer {
             }
             map.reset();
             ctx.reset(timerSeconds);
-            // TODO(integrasi): kembalikan Player ke spawn dengan nyawa/kapasitas/range awal,
-            //   buat ulang Enemy dan Hades, kosongkan Bomb, Explosion, dan PowerUp.
+            spawnEntities(ctx, map);
         });
         log.info("Permainan di-restart");
         ctx.getStateManager().transitionTo(GameState.PLAYING);
+    }
+
+    // player baru di spawn (nyawa, kapasitas, range balik ke awal), enemy sama Hades dibuat ulang
+    private static void spawnEntities(GameContext ctx, GameMap map) {
+        ctx.setPlayer(new Player(map.getPlayerSpawn()));
+        ctx.getEnemies().clear();
+        ctx.getEnemies().addAll(EnemyFactory.createAllEnemies(map));
+        ctx.getBombs().clear();
+        ctx.getExplosions().clear();
+        ctx.getPowerUps().clear();
     }
 }

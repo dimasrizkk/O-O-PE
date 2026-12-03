@@ -11,7 +11,9 @@ public record DetonateCommand() implements Command {
 
     @Override
     public void execute(GameContext ctx) {
-        // TODO(integrasi): ledakkan setiap RemoteBomb di ctx.getBombs().
-        log.debug("Detonate (Bomb belum terhubung)");
+        if (ctx.getPlayer() != null) {
+            ctx.getPlayer().detonate(ctx);
+        }
+        log.debug("Detonate");
     }
 }

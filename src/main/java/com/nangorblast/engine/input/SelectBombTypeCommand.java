@@ -1,5 +1,6 @@
 package com.nangorblast.engine.input;
 
+import com.nangorblast.bomb.BombType;
 import com.nangorblast.engine.GameContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,9 @@ public record SelectBombTypeCommand(Type type) implements Command {
 
     @Override
     public void execute(GameContext ctx) {
-        // TODO(integrasi): ctx.getPlayer().selectBomb(...) memakai BombType milik tim.
-        log.debug("Pilih bomb {} (Player belum terhubung)", type);
+        if (ctx.getPlayer() != null) {
+            ctx.getPlayer().selectBomb(BombType.valueOf(type.name()));
+        }
+        log.debug("Pilih bomb {}", type);
     }
 }

@@ -1,7 +1,9 @@
 package com.nangorblast.engine.rules;
 
+import com.nangorblast.enemy.Enemy;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameState;
+import com.nangorblast.player.Player;
 
 import java.util.Optional;
 
@@ -16,8 +18,17 @@ public class GameOverChecker {
         if (ctx.getRemainingTime() <= 0) {
             return Optional.of(GameState.LOSE);
         }
-        // TODO(integrasi): LOSE jika nyawa Player habis.
-        // TODO(integrasi): WIN jika semua Normal Enemy + Hades kalah dan Player berdiri di exit.
+        Player player = ctx.getPlayer();
+        if (player == null) {
+            return Optional.empty();
+        }
+        if (!player.isAlive()) {
+            return Optional.of(GameState.LOSE);
+        }
+        boolean semuaKalah = ctx.getEnemies().stream().noneMatch(Enemy::isAlive);
+        if (semuaKalah && player.getPosition().equals(ctx.getCurrentMap().getExit())) {
+            return Optional.of(GameState.WIN);
+        }
         return Optional.empty();
     }
 }

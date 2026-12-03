@@ -1,10 +1,15 @@
 package com.nangorblast.engine.loop;
 
+import com.nangorblast.bomb.Bomb;
 import com.nangorblast.common.Position;
 import com.nangorblast.common.RenderLayer;
 import com.nangorblast.engine.GameContext;
+import com.nangorblast.enemy.Boss;
+import com.nangorblast.enemy.Enemy;
 import com.nangorblast.engine.GameSnapshot;
+import com.nangorblast.explosion.Explosion;
 import com.nangorblast.map.GameMap;
+import com.nangorblast.powerup.PowerUp;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,19 +38,34 @@ public final class SnapshotBuilder {
         }
 
         List<GameSnapshot.RenderItem> items = new ArrayList<>();
-        // SEMENTARA: tampilkan titik spawn sampai entitas Player/Enemy/Hades dari tim
-        // terdaftar di GameContext. Setelah itu ganti dengan RenderItem.of(entitas).
-        addMarkers(items, map, 'E', RenderLayer.ENEMY);
-        addMarkers(items, map, 'B', RenderLayer.ENEMY);
-        addMarkers(items, map, 'P', RenderLayer.PLAYER);
+        for (PowerUp powerUp : ctx.getPowerUps()) {
+            if (powerUp.isActive()) {
+                items.add(GameSnapshot.RenderItem.of(powerUp));
+            }
+        }
+        for (Bomb bomb : ctx.getBombs()) {
+            items.add(GameSnapshot.RenderItem.of(bomb));
+        }
+        for (Enemy enemy : ctx.getEnemies()) {
+            if (!enemy.isAlive()) {
+                continue;
+            }
+            items.add(GameSnapshot.RenderItem.of(enemy));
+            if (enemy instanceof Boss boss) {
+                items.addAll(boss.getWarningRenderItems());
+            }
+        }
+        if (ctx.getPlayer() != null && ctx.getPlayer().isAlive()) {
+            items.add(GameSnapshot.RenderItem.of(ctx.getPlayer()));
+        }
+        for (Explosion explosion : ctx.getExplosions()) {
+            if (explosion.isActive()) {
+                for (Position p : explosion.getArea().tiles()) {
+                    items.add(new GameSnapshot.RenderItem(p, '*', RenderLayer.EXPLOSION));
+                }
+            }
+        }
 
         return new GameSnapshot(GameMap.WIDTH, GameMap.HEIGHT, tiles, items, hud);
-    }
-
-    private static void addMarkers(List<GameSnapshot.RenderItem> items, GameMap map,
-                                   char symbol, RenderLayer layer) {
-        for (Position p : map.getMarkers(symbol)) {
-            items.add(new GameSnapshot.RenderItem(p, symbol, layer));
-        }
     }
 }

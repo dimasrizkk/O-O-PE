@@ -1,10 +1,13 @@
 package com.nangorblast.engine.loop;
 
+import com.nangorblast.enemy.Boss;
+import com.nangorblast.enemy.Enemy;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameSnapshot;
 import com.nangorblast.engine.GameState;
 import com.nangorblast.engine.rules.GameOverChecker;
 import com.nangorblast.exception.GameLoopException;
+import com.nangorblast.player.Player;
 import com.nangorblast.ui.Renderer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -142,9 +145,27 @@ public class GameLoop implements AutoCloseable {
     /** HUD diambil dari GameContext tiap frame. Dipanggil saat world lock dipegang. */
     static GameSnapshot.Hud buildHud(GameContext ctx) {
         int seconds = (int) Math.ceil(ctx.getRemainingTime());
-        // TODO(integrasi): nyawa, bomb terpilih, bomb aktif, kapasitas, dan range dari Player;
-        //   status Hades dari Boss. Sementara memakai nilai awal F00.2.
-        return new GameSnapshot.Hud(3, ctx.getScore(), seconds, "Normal", 0, 1, 1, null);
+        Player player = ctx.getPlayer();
+        if (player == null) {
+            return new GameSnapshot.Hud(3, ctx.getScore(), seconds, "Normal", 0, 1, 1, null);
+        }
+        String bomb = player.getSelectedBomb().name();
+        bomb = bomb.charAt(0) + bomb.substring(1).toLowerCase();
+        return new GameSnapshot.Hud(player.getLives(), ctx.getScore(), seconds, bomb,
+                player.getActiveBombs(), player.getBombCapacity(), player.getBlastRange(),
+                bossStatus(ctx));
+    }
+
+    // contoh: "Hades 6/8", atau "Kalah" kalau Hades udah mati
+    private static String bossStatus(GameContext ctx) {
+        for (Enemy enemy : ctx.getEnemies()) {
+            if (enemy instanceof Boss boss) {
+                return boss.isAlive()
+                        ? "Hades " + boss.getHealth() + "/" + boss.getMaxHealth()
+                        : "Kalah";
+            }
+        }
+        return null;
     }
 
     private List<String> taskNames() {

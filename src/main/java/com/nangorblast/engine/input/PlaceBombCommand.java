@@ -1,6 +1,7 @@
 package com.nangorblast.engine.input;
 
 import com.nangorblast.engine.GameContext;
+import com.nangorblast.exception.BombPlacementException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,7 +12,14 @@ public record PlaceBombCommand() implements Command {
 
     @Override
     public void execute(GameContext ctx) {
-        // TODO(integrasi): ctx.getPlayer().placeBomb(ctx) lalu tambahkan bomb ke ctx.getBombs().
-        log.debug("Place bomb (Player belum terhubung)");
+        if (ctx.getPlayer() == null) {
+            return;
+        }
+        // placeBomb udah sekalian masukin bomb ke ctx.getBombs()
+        try {
+            ctx.getPlayer().placeBomb(ctx);
+        } catch (BombPlacementException e) {
+            log.debug("Bomb ga bisa ditaruh: {}", e.getMessage());
+        }
     }
 }

@@ -1,10 +1,12 @@
 package com.nangorblast.engine.loop;
 
+import com.nangorblast.bomb.BombManager;
 import com.nangorblast.common.Tickable;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.rules.GameTimer;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.map.LavaTile;
+import com.nangorblast.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,8 +33,23 @@ public class BombMapTask extends TickTask<Tickable> {
         if (map != null) {
             targets.addAll(map.getTilesOfType(LavaTile.class));
         }
-        // TODO(integrasi): tambahkan ctx.getBombs() dan ctx.getExplosions().
+        if (ctx.getPlayer() != null) {
+            targets.add(ctx.getPlayer());
+        }
+        // BombManager yang ngurus fuse bomb, ledakan berantai, sama damage ledakan
+        targets.add(BombManager::update);
+        targets.add(BombMapTask::hitPlayerOnLava);
         targets.add(timer);
         return targets;
+    }
+
+    // nyawa cuma berkurang sekali per erupsi, sisanya ketahan invulnerable abis respawn
+    private static void hitPlayerOnLava(double dtSeconds, GameContext ctx) {
+        Player player = ctx.getPlayer();
+        GameMap map = ctx.getCurrentMap();
+        if (player != null && map != null && player.isAlive()
+                && map.isLavaDangerous(player.getPosition())) {
+            player.takeDamage(1);
+        }
     }
 }

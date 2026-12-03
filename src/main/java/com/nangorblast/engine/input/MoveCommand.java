@@ -12,7 +12,9 @@ public record MoveCommand(Direction direction) implements Command {
 
     @Override
     public void execute(GameContext ctx) {
-        // TODO(integrasi): ctx.getPlayer().move(direction, ctx.getCurrentMap());
-        log.debug("Move {} (Player belum terhubung)", direction);
+        if (ctx.getPlayer() != null) {
+            ctx.getPlayer().move(direction, ctx);
+        }
+        log.debug("Move {}", direction);
     }
 }
