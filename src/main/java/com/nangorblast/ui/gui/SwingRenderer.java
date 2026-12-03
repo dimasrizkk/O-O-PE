@@ -70,7 +70,7 @@ public class SwingRenderer implements Renderer, AutoCloseable {
         }));
     }
 
-    /** Masuk/keluar fullscreen. Kalau OS-nya ga support, jendelanya di-maximize aja. */
+    /** Masuk/keluar fullscreen. Kalau OSnya ga support, jendelanya dimaximize aja. */
     public void toggleFullscreen() {
         SwingUtilities.invokeLater(() -> {
             GraphicsDevice device = frame.getGraphicsConfiguration().getDevice();
@@ -97,7 +97,7 @@ public class SwingRenderer implements Renderer, AutoCloseable {
                 }
             } finally {
                 // event windowClosed dari dispose() datengnya belakangan lewat antrian EDT,
-                // jadi flag-nya baru direset setelah event itu lewat
+                // jadi flagnya baru direset setelah event itu lewat
                 SwingUtilities.invokeLater(() -> switchingMode = false);
             }
             frame.requestFocus();

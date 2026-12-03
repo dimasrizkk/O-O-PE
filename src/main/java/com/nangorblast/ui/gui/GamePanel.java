@@ -18,7 +18,7 @@ import static com.nangorblast.ui.gui.GuiTheme.*;
 
 /**
  * Panel utama GUI: judul di atas, map di kiri, HUD di kanan, pesan status di bawah.
- * Isinya cuma gambar dari {@link GameSnapshot} terakhir, ga ngubah state game apa-apa.
+ * Isinya cuma gambar dari {@link GameSnapshot} terakhir, ga ngubah state game sama sekali.
  */
 class GamePanel extends JPanel {
 
@@ -43,7 +43,7 @@ class GamePanel extends JPanel {
 
     private final int mapCols;
     private final int mapRows;
-    // ukuran "asli" panel; kalau jendelanya digedein, semuanya di-scale dari ukuran ini
+    // ukuran "asli" panel; kalau jendelanya digedein, semuanya discale dari ukuran ini
     private final int baseW;
     private final int baseH;
     private final long startNanos = System.nanoTime();
@@ -85,7 +85,7 @@ class GamePanel extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             double t = (System.nanoTime() - startNanos) / 1e9;
 
-            // sisa ruang di pinggir (pas fullscreen / di-resize) diisi warna gelap
+            // sisa ruang di pinggir (pas fullscreen / diresize) diisi warna gelap
             g.setColor(INK);
             g.fillRect(0, 0, getWidth(), getHeight());
 

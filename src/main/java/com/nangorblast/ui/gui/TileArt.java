@@ -123,8 +123,6 @@ final class TileArt {
         return out;
     }
 
-    // ---------- tile dasar ----------
-
     /** Gambar tile dasar. t = waktu dalam detik, dipake buat animasi lava. */
     static void drawTile(Graphics2D g, char symbol, int x, int y, int size, int col, int row, double t) {
         switch (symbol) {
@@ -147,7 +145,7 @@ final class TileArt {
         g.setColor((col + row) % 2 == 0 ? CREAM : CREAM_DARK);
         g.fillRect(x, y, size, size);
         int p = size / GRID;
-        // titik-titik kecil biar lantainya ga terlalu polos
+        // titik kecil biar lantainya ga terlalu polos
         g.setColor(CREAM_SHADE);
         g.fillRect(x + p * 2, y + p * 3, p, p);
         g.fillRect(x + p * 7, y + p * 7, p, p);
@@ -178,7 +176,7 @@ final class TileArt {
         for (int i = 1; i < 3; i++) {
             g.fillRect(x, y + i * third, size, p);
         }
-        // sambungan bata selang-seling tiap baris
+        // sambungan bata selang seling tiap baris
         g.fillRect(x + size / 2, y, p, third);
         g.fillRect(x + size / 4, y + third, p, third);
         g.fillRect(x + size * 3 / 4, y + third, p, third);
@@ -229,7 +227,7 @@ final class TileArt {
 
     private static void lavaDormant(Graphics2D g, int x, int y, int size, double t) {
         lavaBase(g, x, y, size);
-        // retakan nyala pelan-pelan biar keliatan "hidup"
+        // retakan nyala pelan biar keliatan "hidup"
         float glow = (float) (0.55 + 0.25 * Math.sin(t * 2.5));
         cracks(g, x, y, size, blend(CRUST, LAVA, glow));
     }
@@ -260,10 +258,8 @@ final class TileArt {
         g.fillRect(x, y, size, p);
     }
 
-    // ---------- objek di atas tile ----------
-
     /**
-     * Gambar entitas/bomb/power-up. Simbol yang sama bisa beda arti tergantung layer:
+     * Gambar entitas/bomb/powerup. Simbol yang sama bisa beda arti tergantung layer:
      * di layer ENEMY, '*' dan '@' itu aura Hades (bukan ledakan / remote bomb).
      */
     static void drawItem(Graphics2D g, char symbol, int x, int y, int size, double t, RenderLayer layer) {
@@ -316,7 +312,7 @@ final class TileArt {
         return true;
     }
 
-    // cahaya di sekitar boss: kotak transparan + percikan di pojok yang kedip-kedip
+    // cahaya di sekitar boss: kotak transparan + percikan di pojok yang berkedip
     private static void aura(Graphics2D g, int x, int y, int size, double t, Color color) {
         int p = Math.max(1, size / GRID);
         boolean big = ((int) (t * 8)) % 2 == 0;

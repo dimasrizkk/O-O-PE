@@ -22,7 +22,7 @@ public abstract class Block extends Tile {
 
     protected abstract char activeSymbol();
 
-    /** Menghancurkan block. Mengembalikan true kalau block benar-benar hancur. */
+    /** Menghancurkan block. Mengembalikan true kalau block beneran hancur. */
     public boolean destroy() {
         if (!active || !isDestructible()) {
             return false;
