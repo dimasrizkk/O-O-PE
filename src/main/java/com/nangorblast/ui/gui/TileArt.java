@@ -1,5 +1,7 @@
 package com.nangorblast.ui.gui;
 
+import com.nangorblast.common.RenderLayer;
+
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.Map;
@@ -54,6 +56,11 @@ final class TileArt {
             "kddddddddk",
             "kkkkkkkkkk"
     };
+    // versi boss pas lagi rentan (badannya pucat)
+    private static final String[] BOSS_WEAK = recolor(BOSS, 'd', 'p');
+    // secret boss: bentuknya sama, warnanya beda biar keliatan bukan Hades
+    private static final String[] SECRET_BOSS = recolor(BOSS, 'o', 'b');
+
     private static final String[] BOMB = {
             "......ay..",
             ".....k.a..",
@@ -108,7 +115,13 @@ final class TileArt {
     private TileArt() {
     }
 
-    // ---------- tile dasar ----------
+    private static String[] recolor(String[] rows, char from, char to) {
+        String[] out = new String[rows.length];
+        for (int i = 0; i < rows.length; i++) {
+            out[i] = rows[i].replace(from, to);
+        }
+        return out;
+    }
 
     /** Gambar tile dasar. t = waktu dalam detik, dipake buat animasi lava. */
     static void drawTile(Graphics2D g, char symbol, int x, int y, int size, int col, int row, double t) {
@@ -123,7 +136,7 @@ final class TileArt {
             default -> {
                 // simbol yang belum ada gambarnya: lantai + hurufnya aja
                 floor(g, x, y, size, col, row);
-                drawItem(g, symbol, x, y, size, t, false);
+                drawItem(g, symbol, x, y, size, t, RenderLayer.TILE);
             }
         }
     }
@@ -132,7 +145,7 @@ final class TileArt {
         g.setColor((col + row) % 2 == 0 ? CREAM : CREAM_DARK);
         g.fillRect(x, y, size, size);
         int p = size / GRID;
-        // titik-titik kecil biar lantainya ga terlalu polos
+        // titik kecil biar lantainya ga terlalu polos
         g.setColor(CREAM_SHADE);
         g.fillRect(x + p * 2, y + p * 3, p, p);
         g.fillRect(x + p * 7, y + p * 7, p, p);
@@ -163,7 +176,7 @@ final class TileArt {
         for (int i = 1; i < 3; i++) {
             g.fillRect(x, y + i * third, size, p);
         }
-        // sambungan bata selang-seling tiap baris
+        // sambungan bata selang seling tiap baris
         g.fillRect(x + size / 2, y, p, third);
         g.fillRect(x + size / 4, y + third, p, third);
         g.fillRect(x + size * 3 / 4, y + third, p, third);
@@ -214,7 +227,7 @@ final class TileArt {
 
     private static void lavaDormant(Graphics2D g, int x, int y, int size, double t) {
         lavaBase(g, x, y, size);
-        // retakan nyala pelan-pelan biar keliatan "hidup"
+        // retakan nyala pelan biar keliatan "hidup"
         float glow = (float) (0.55 + 0.25 * Math.sin(t * 2.5));
         cracks(g, x, y, size, blend(CRUST, LAVA, glow));
     }
@@ -222,17 +235,9 @@ final class TileArt {
     private static void lavaWarning(Graphics2D g, int x, int y, int size, double t) {
         lavaBase(g, x, y, size);
         cracks(g, x, y, size, AMBER);
-        boolean on = ((int) (t * 6)) % 2 == 0;
-        if (on) {
-            int p = size / GRID;
-            g.setColor(AMBER);
-            g.fillRect(x, y, size, p);
-            g.fillRect(x, y + size - p, size, p);
-            g.fillRect(x, y, p, size);
-            g.fillRect(x + size - p, y, p, size);
-            int s = Math.max(1, size / 16);
-            int w = PixelFont.width("!", s);
-            PixelFont.draw(g, "!", x + (size - w) / 2, y + (size - PixelFont.height(s)) / 2, s, CREAM);
+        if (blinkOn(t)) {
+            outline(g, x, y, size, AMBER);
+            centeredText(g, "!", x, y, size, Math.max(1, size / 16), CREAM);
         }
     }
 
@@ -253,30 +258,85 @@ final class TileArt {
         g.fillRect(x, y, size, p);
     }
 
-    // ---------- objek di atas tile ----------
-
-    /** Gambar entitas/bomb/power-up. warning = layer WARNING, digambar sebagai overlay. */
-    static void drawItem(Graphics2D g, char symbol, int x, int y, int size, double t, boolean warning) {
-        if (warning) {
+    /**
+     * Gambar entitas/bomb/powerup. Simbol yang sama bisa beda arti tergantung layer:
+     * di layer ENEMY, '*' dan '@' itu aura Hades (bukan ledakan / remote bomb).
+     */
+    static void drawItem(Graphics2D g, char symbol, int x, int y, int size, double t, RenderLayer layer) {
+        if (layer == RenderLayer.WARNING) {
             warningOverlay(g, x, y, size, t);
+            return;
+        }
+        if (layer == RenderLayer.ENEMY && drawEnemy(g, symbol, x, y, size, t)) {
             return;
         }
         switch (symbol) {
             case 'P' -> sprite(g, PLAYER, x, y, size, bob(t, 0));
-            case 'E' -> sprite(g, ENEMY, x, y, size, bob(t, 1));
-            case 'B' -> sprite(g, BOSS, x, y, size, bob(t, 2));
             case 'o' -> sprite(g, BOMB, x, y, size, 0);
             case 'O' -> sprite(g, PUMPED_BOMB, x, y, size, 0);
             case '@' -> sprite(g, REMOTE_BOMB, x, y, size, 0);
             case '*' -> explosion(g, x, y, size, t);
             case '+', 'f', 's', 'r', 'h' -> powerUp(g, symbol, x, y, size);
+            default -> centeredText(g, String.valueOf(symbol), x, y, size, Math.max(1, size / 12), INK);
+        }
+    }
+
+    // simbol boss ngikut Boss.getSymbol() punya Tio:
+    // B normal, * lagi warning/nyerang, @ fase 2, v/V rentan, x udah mati
+    private static boolean drawEnemy(Graphics2D g, char symbol, int x, int y, int size, double t) {
+        switch (symbol) {
+            case 'E' -> sprite(g, ENEMY, x, y, size, bob(t, 1));
+            case 'B' -> sprite(g, BOSS, x, y, size, bob(t, 2));
+            case '*' -> {
+                aura(g, x, y, size, t, LAVA);
+                sprite(g, BOSS, x, y, size, bob(t, 2));
+            }
+            case '@' -> {
+                aura(g, x, y, size, t, PURPLE);
+                sprite(g, BOSS, x, y, size, bob(t, 2));
+            }
+            case 'v', 'V' -> {
+                // lagi rentan: boss keliatan pucat + kotak biru
+                sprite(g, symbol == 'V' ? BOSS : BOSS_WEAK, x, y, size, 0);
+                outline(g, x, y, size, SKY);
+            }
+            case 'G', 'D' -> {
+                aura(g, x, y, size, t, AMBER);
+                sprite(g, SECRET_BOSS, x, y, size, bob(t, 2));
+            }
+            case 'x' -> { } // boss mati, ga digambar
             default -> {
-                int s = Math.max(1, size / 12);
-                String text = String.valueOf(symbol);
-                PixelFont.draw(g, text, x + (size - PixelFont.width(text, s)) / 2,
-                        y + (size - PixelFont.height(s)) / 2, s, INK);
+                return false;
             }
         }
+        return true;
+    }
+
+    // cahaya di sekitar boss: kotak transparan + percikan di pojok yang berkedip
+    private static void aura(Graphics2D g, int x, int y, int size, double t, Color color) {
+        int p = Math.max(1, size / GRID);
+        boolean big = ((int) (t * 8)) % 2 == 0;
+        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), big ? 170 : 110));
+        g.fillRect(x, y, size, size);
+        g.setColor(color);
+        int spark = big ? 2 * p : p;
+        g.fillRect(x, y, spark, spark);
+        g.fillRect(x + size - spark, y, spark, spark);
+        g.fillRect(x, y + size - spark, spark, spark);
+        g.fillRect(x + size - spark, y + size - spark, spark, spark);
+        g.fillRect(x + size / 2 - p / 2, y, p, spark);
+        g.fillRect(x + size / 2 - p / 2, y + size - spark, p, spark);
+        g.fillRect(x, y + size / 2 - p / 2, spark, p);
+        g.fillRect(x + size - spark, y + size / 2 - p / 2, spark, p);
+    }
+
+    private static void outline(Graphics2D g, int x, int y, int size, Color color) {
+        int p = Math.max(1, size / GRID);
+        g.setColor(color);
+        g.fillRect(x, y, size, p);
+        g.fillRect(x, y + size - p, size, p);
+        g.fillRect(x, y, p, size);
+        g.fillRect(x + size - p, y, p, size);
     }
 
     // naik turun 1 pixel biar karakternya ga kaku
@@ -318,22 +378,23 @@ final class TileArt {
         g.fillRect(x + 2 * p, y + 2 * p, 6 * p, 6 * p);
         g.setColor(AMBER);
         g.fillRect(x + 2 * p + p / 2, y + 2 * p + p / 2, 5 * p, 5 * p);
-        int s = Math.max(1, size / 16);
-        String text = String.valueOf(symbol);
-        PixelFont.draw(g, text, x + (size - PixelFont.width(text, s)) / 2,
-                y + (size - PixelFont.height(s)) / 2, s, INK);
+        centeredText(g, String.valueOf(symbol), x, y, size, Math.max(1, size / 16), INK);
     }
 
     private static void warningOverlay(Graphics2D g, int x, int y, int size, double t) {
-        if (((int) (t * 6)) % 2 != 0) {
-            return;
+        if (blinkOn(t)) {
+            outline(g, x, y, size, DANGER);
         }
-        int p = size / GRID;
-        g.setColor(DANGER);
-        g.fillRect(x, y, size, p);
-        g.fillRect(x, y + size - p, size, p);
-        g.fillRect(x, y, p, size);
-        g.fillRect(x + size - p, y, p, size);
+    }
+
+    // kedip 3x per detik, dipake warning lava sama warning serangan boss
+    private static boolean blinkOn(double t) {
+        return ((int) (t * 6)) % 2 == 0;
+    }
+
+    private static void centeredText(Graphics2D g, String text, int x, int y, int size, int scale, Color color) {
+        PixelFont.draw(g, text, x + (size - PixelFont.width(text, scale)) / 2,
+                y + (size - PixelFont.height(scale)) / 2, scale, color);
     }
 
     private static Color blend(Color a, Color b, float ratio) {

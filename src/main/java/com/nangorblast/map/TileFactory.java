@@ -2,7 +2,7 @@ package com.nangorblast.map;
 
 import com.nangorblast.common.Position;
 
-/** Satu-satunya tempat yang tahu karakter map apa menjadi objek Tile apa (Factory pattern). */
+/** Satu satunya tempat yang tahu karakter map apa menjadi objek Tile apa (Factory pattern). */
 public final class TileFactory {
     private TileFactory() {
     }

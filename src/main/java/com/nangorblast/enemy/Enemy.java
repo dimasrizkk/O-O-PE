@@ -1,5 +1,6 @@
 package com.nangorblast.enemy;
 
+import com.nangorblast.common.Damageable;
 import com.nangorblast.common.Direction;
 import com.nangorblast.common.Position;
 import com.nangorblast.common.RenderLayer;
@@ -8,7 +9,7 @@ import com.nangorblast.common.Tickable;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.map.GameMap;
 
-public abstract class Enemy implements Renderable, Tickable {
+public abstract class Enemy implements Renderable, Tickable, Damageable {
     protected Position position;
     protected int health;
     protected double speed;

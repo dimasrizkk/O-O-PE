@@ -72,7 +72,7 @@ public final class GameMap {
         return target.getPosition();
     }
 
-    // null kalau map-nya ga punya destructible block sama sekali
+    // null kalau mapnya ga punya destructible block sama sekali
     public Position getRemoteDetonatorPosition() {
         return remoteDetonatorPosition;
     }
