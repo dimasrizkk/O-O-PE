@@ -33,6 +33,9 @@ class GamePanel extends JPanel {
 
     private final int mapCols;
     private final int mapRows;
+    // ukuran "asli" panel; kalau jendelanya digedein, semuanya di-scale dari ukuran ini
+    private final int baseW;
+    private final int baseH;
     private final long startNanos = System.nanoTime();
 
     private transient volatile GameSnapshot snapshot;
@@ -41,10 +44,10 @@ class GamePanel extends JPanel {
     GamePanel(int mapCols, int mapRows) {
         this.mapCols = mapCols;
         this.mapRows = mapRows;
-        setPreferredSize(new Dimension(
-                MARGIN + mapPixelW() + MARGIN + HUD_W + MARGIN,
-                HEADER_H + MARGIN + mapPixelH() + MARGIN + FOOTER_H));
-        setBackground(CREAM);
+        this.baseW = MARGIN + mapPixelW() + MARGIN + HUD_W + MARGIN;
+        this.baseH = HEADER_H + MARGIN + mapPixelH() + MARGIN + FOOTER_H;
+        setPreferredSize(new Dimension(baseW, baseH));
+        setBackground(INK);
         setDoubleBuffered(true);
     }
 
@@ -73,8 +76,17 @@ class GamePanel extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             double t = (System.nanoTime() - startNanos) / 1e9;
 
-            g.setColor(CREAM);
+            // sisa ruang di pinggir (pas fullscreen / di-resize) diisi warna gelap
+            g.setColor(INK);
             g.fillRect(0, 0, getWidth(), getHeight());
+
+            // scale biar pas sama ukuran jendela, rasionya tetap, posisinya di tengah
+            double scale = Math.min((double) getWidth() / baseW, (double) getHeight() / baseH);
+            g.translate((getWidth() - baseW * scale) / 2, (getHeight() - baseH * scale) / 2);
+            g.scale(scale, scale);
+
+            g.setColor(CREAM);
+            g.fillRect(0, 0, baseW, baseH);
             drawHeader(g);
 
             GameSnapshot snap = snapshot;
@@ -93,9 +105,9 @@ class GamePanel extends JPanel {
 
     private void drawHeader(Graphics2D g) {
         g.setColor(INK);
-        g.fillRect(0, 0, getWidth(), HEADER_H);
+        g.fillRect(0, 0, baseW, HEADER_H);
         g.setColor(LAVA);
-        g.fillRect(0, HEADER_H - 4, getWidth(), 4);
+        g.fillRect(0, HEADER_H - 4, baseW, 4);
 
         int titleScale = 4;
         int titleY = (HEADER_H - 4 - PixelFont.height(titleScale)) / 2;
@@ -103,7 +115,7 @@ class GamePanel extends JPanel {
 
         String sub = "MAP C - RED MOUNTAIN";
         int subScale = 2;
-        int subX = getWidth() - MARGIN - PixelFont.width(sub, subScale);
+        int subX = baseW - MARGIN - PixelFont.width(sub, subScale);
         PixelFont.draw(g, sub, subX, (HEADER_H - 4 - PixelFont.height(subScale)) / 2, subScale, AMBER);
     }
 
@@ -235,11 +247,11 @@ class GamePanel extends JPanel {
     }
 
     private void drawFooter(Graphics2D g) {
-        int y = getHeight() - FOOTER_H;
+        int y = baseH - FOOTER_H;
         g.setColor(INK);
-        g.fillRect(0, y, getWidth(), FOOTER_H);
+        g.fillRect(0, y, baseW, FOOTER_H);
         g.setColor(LAVA);
-        g.fillRect(0, y, getWidth(), 3);
+        g.fillRect(0, y, baseW, 3);
         String msg = status;
         if (!msg.isEmpty()) {
             // pesan status bisa panjang dan ada huruf kecil, jadi pakai font biasa aja

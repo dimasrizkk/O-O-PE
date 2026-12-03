@@ -7,6 +7,8 @@ import com.nangorblast.ui.Renderer;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
+import java.awt.Frame;
+import java.awt.GraphicsDevice;
 import java.awt.event.KeyListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -23,13 +25,15 @@ public class SwingRenderer implements Renderer, AutoCloseable {
 
     private JFrame frame;
     private GamePanel panel;
+    // true selama lagi ganti mode fullscreen, biar dispose() sementara ga dianggap nutup game
+    private volatile boolean switchingMode;
 
     public SwingRenderer(String title, int mapCols, int mapRows) {
         onEdt(() -> {
             panel = new GamePanel(mapCols, mapRows);
             frame = new JFrame(title);
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-            frame.setResizable(false);
+            frame.setResizable(true);
             frame.setContentPane(panel);
             frame.pack();
             frame.setLocationRelativeTo(null);
@@ -59,9 +63,45 @@ public class SwingRenderer implements Renderer, AutoCloseable {
         SwingUtilities.invokeLater(() -> frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
-                action.run();
+                if (!switchingMode) {
+                    action.run();
+                }
             }
         }));
+    }
+
+    /** Masuk/keluar fullscreen. Kalau OS-nya ga support, jendelanya di-maximize aja. */
+    public void toggleFullscreen() {
+        SwingUtilities.invokeLater(() -> {
+            GraphicsDevice device = frame.getGraphicsConfiguration().getDevice();
+            if (!device.isFullScreenSupported()) {
+                boolean maximized = (frame.getExtendedState() & Frame.MAXIMIZED_BOTH) != 0;
+                frame.setExtendedState(maximized ? Frame.NORMAL : Frame.MAXIMIZED_BOTH);
+                return;
+            }
+            boolean goFull = device.getFullScreenWindow() != frame;
+            // setUndecorated cuma bisa dipanggil pas jendelanya ga tampil
+            switchingMode = true;
+            try {
+                if (!goFull) {
+                    device.setFullScreenWindow(null);
+                }
+                frame.dispose();
+                frame.setUndecorated(goFull);
+                if (goFull) {
+                    device.setFullScreenWindow(frame);
+                } else {
+                    frame.pack();
+                    frame.setLocationRelativeTo(null);
+                    frame.setVisible(true);
+                }
+            } finally {
+                // event windowClosed dari dispose() datengnya belakangan lewat antrian EDT,
+                // jadi flag-nya baru direset setelah event itu lewat
+                SwingUtilities.invokeLater(() -> switchingMode = false);
+            }
+            frame.requestFocus();
+        });
     }
 
     @Override

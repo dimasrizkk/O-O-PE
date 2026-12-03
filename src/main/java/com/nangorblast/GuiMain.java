@@ -24,11 +24,11 @@ import java.util.List;
  * siklusnya, timer turun, karakter muncul di titik spawn.
  * Nanti tinggal diganti pake game loop asli begitu GameEngine udah siap.
  *
- * Kontrol: P pause, R restart, Esc keluar.
+ * Kontrol: F fullscreen, P pause, R restart, Esc keluar.
  */
 public final class GuiMain {
 
-    private static final String HINT = "Preview map  |  P pause  |  R restart  |  Esc keluar";
+    private static final String HINT = "Preview map  |  F fullscreen  |  P pause  |  R restart  |  Esc keluar";
 
     private final GameConfig config;
     private final GameMap map;
@@ -69,6 +69,7 @@ public final class GuiMain {
             public void keyPressed(KeyEvent e) {
                 switch (e.getKeyCode()) {
                     case KeyEvent.VK_ESCAPE -> renderer.close();
+                    case KeyEvent.VK_F -> renderer.toggleFullscreen();
                     case KeyEvent.VK_P -> togglePause();
                     case KeyEvent.VK_R -> restart();
                     default -> { }
