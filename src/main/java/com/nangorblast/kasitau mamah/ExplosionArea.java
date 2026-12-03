@@ -1,28 +1,26 @@
 package com.nangorblast.explosion;
 
 import com.nangorblast.common.Position;
+// TODO: tambahkan package/import (Position) sesuai repo
 import java.util.List;
 import java.util.Set;
+
 /**
- * Hasil perhitungan area sebuah ledakan: tile yang terkena api dan
- * block yang harus dihancurkan. Immutable.
+ * ExplosionArea (record)
  *
- * @param tiles           tile yang terkena ledakan (termasuk pusat); TIDAK
- *                        memuat tile block penghenti
- * @param blocksToDestroy posisi block yang hancur akibat ledakan ini
+ * Hasil perhitungan satu ledakan: DAFTAR TILE yang terkena api dan DAFTAR POSISI block yang akan pecah.
+ * Record = class ringkas untuk data yang tidak berubah; Java otomatis membuat konstruktor dan getter
+ * (tiles() dan blocksToDestroy()). Tile milik block yang pecah TIDAK ikut dalam tiles.
  */
 public record ExplosionArea(Set<Position> tiles, List<Position> blocksToDestroy) {
-    public ExplosionArea {
-        // TODO: ganti kedua parameter dengan salinan immutable
-        //       (Set.copyOf / List.copyOf) supaya aman dibaca lintas thread.
-        tiles = Set.copyOf(tiles);
-        blocksToDestroy = List.copyOf(blocksToDestroy);
-        
-    }
-
+    /**
+     * contains
+     *
+     * @param p posisi yang dicek
+     * @return true jika p berada di dalam area api
+     */
     public boolean contains(Position p) {
-        // TODO: kembalikan apakah p ada di tiles.
-        // Dipakai Explosion (cek korban) dan BombManager (cek bomb berantai).
-        return tiles.contains(p);
+        // TODO: kembalikan apakah tiles memuat p
+        return tiles.contains(position);
     }
 }
