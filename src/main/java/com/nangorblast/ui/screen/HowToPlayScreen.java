@@ -23,7 +23,7 @@ public class HowToPlayScreen implements UiScreen<Void> {
         return null;
     }
 
-    List<String> buildLines() {
+    public List<String> buildLines() {
         List<String> lines = new ArrayList<>();
         lines.add("# CARA BERMAIN");
         lines.add("");
