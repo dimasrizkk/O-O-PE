@@ -27,6 +27,9 @@ public class GameOverChecker {
         }
         boolean semuaKalah = ctx.getEnemies().stream().noneMatch(Enemy::isAlive);
         if (semuaKalah && player.getPosition().equals(ctx.getCurrentMap().getExit())) {
+            // bonus akhir: 100 per sisa nyawa, 10 per sisa detik
+            int sisaDetik = (int) Math.ceil(ctx.getRemainingTime());
+            ctx.addScore(player.getLives() * 100 + sisaDetik * 10);
             return Optional.of(GameState.WIN);
         }
         return Optional.empty();
