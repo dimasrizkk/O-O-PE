@@ -40,6 +40,19 @@ class GameOverCheckerTest {
     }
 
     @Test
+    void checkDoesNotChangeScore() {
+        // Bonus WIN diberikan ScoreManager lewat GameLoop, bukan oleh check().
+        ctx.getEnemies().clear();
+        ctx.setPlayer(new Player(exit));
+        ctx.addScore(500);
+
+        checker.check(ctx);
+        checker.check(ctx);
+
+        assertEquals(500, ctx.getScore());
+    }
+
+    @Test
     void standingOnExitWithEnemiesLeftIsNotWin() {
         ctx.setPlayer(new Player(exit));
         assertEquals(Optional.empty(), checker.check(ctx));
