@@ -1,6 +1,7 @@
 package com.nangorblast.engine.loop;
 
 import com.nangorblast.bomb.Bomb;
+import com.nangorblast.common.Direction;
 import com.nangorblast.common.Position;
 import com.nangorblast.common.RenderLayer;
 import com.nangorblast.enemy.Boss;
@@ -11,6 +12,7 @@ import com.nangorblast.engine.GameSnapshot;
 import com.nangorblast.explosion.Explosion;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.powerup.PowerUp;
+import com.nangorblast.ui.SymbolTheme;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +64,7 @@ public final class SnapshotBuilder {
             }
         }
         if (ctx.getPlayer() != null && ctx.getPlayer().isAlive()) {
-            items.add(GameSnapshot.RenderItem.of(ctx.getPlayer()));
+            items.add(playerItem(ctx));
         }
         for (Explosion explosion : ctx.getExplosions()) {
             if (explosion.isActive()) {
@@ -73,5 +75,16 @@ public final class SnapshotBuilder {
         }
 
         return new GameSnapshot(GameMap.WIDTH, GameMap.HEIGHT, tiles, items, hud, taunts);
+    }
+
+    /** Player biasa ('P'), atau pose kaki terangkat ('>' / '<') sesaat setelah menendang bomb (B02). */
+    private static GameSnapshot.RenderItem playerItem(GameContext ctx) {
+        GameSnapshot.RenderItem item = GameSnapshot.RenderItem.of(ctx.getPlayer());
+        Direction kick = ctx.getKickPoseDirection();
+        if (kick == null) {
+            return item;
+        }
+        char pose = kick == Direction.LEFT ? SymbolTheme.PLAYER_KICK_LEFT : SymbolTheme.PLAYER_KICK_RIGHT;
+        return new GameSnapshot.RenderItem(item.position(), pose, item.layer());
     }
 }

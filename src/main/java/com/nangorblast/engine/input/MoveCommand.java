@@ -28,6 +28,9 @@ public record MoveCommand(Direction direction) implements Command {
             Position here = ctx.getPlayer().getPosition();
             Position target = BombManager.hasBombAt(ctx, here) ? here : here.translate(direction);
             boolean kicked = BombManager.kickBombAt(ctx, target, direction);
+            if (kicked) {
+                ctx.startKickPose(direction);
+            }
             log.debug("Kick {}: {}", direction, kicked ? "bomb meluncur" : "tidak ada bomb / terhalang");
             return;
         }

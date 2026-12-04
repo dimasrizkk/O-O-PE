@@ -18,6 +18,10 @@ public final class SymbolTheme {
     public static final char PUMPED_BOMB = 'O';
     public static final char REMOTE_BOMB = '@';
 
+    /** Player sedang pose "habis nendang" (B02): kaki terangkat ke kanan / ke kiri. */
+    public static final char PLAYER_KICK_RIGHT = '>';
+    public static final char PLAYER_KICK_LEFT = '<';
+
     public record Style(TextColor foreground, TextColor background, boolean bold) {
     }
 
@@ -33,6 +37,8 @@ public final class SymbolTheme {
             entry('H', new Style(ANSI.YELLOW, ANSI.RED, true)),
             // Entitas
             entry('P', new Style(ANSI.CYAN_BRIGHT, ANSI.BLACK, true)),
+            entry(PLAYER_KICK_RIGHT, new Style(ANSI.CYAN_BRIGHT, ANSI.BLACK, true)),
+            entry(PLAYER_KICK_LEFT, new Style(ANSI.CYAN_BRIGHT, ANSI.BLACK, true)),
             entry('E', new Style(ANSI.RED_BRIGHT, ANSI.BLACK, true)),
             entry('B', new Style(ANSI.MAGENTA_BRIGHT, ANSI.BLACK, true)),
             // Bomb, ledakan, peringatan

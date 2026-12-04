@@ -3,12 +3,14 @@ package com.nangorblast.bomb;
 import com.nangorblast.common.Direction;
 import com.nangorblast.common.Position;
 import com.nangorblast.engine.GameContext;
+import com.nangorblast.engine.GameSnapshot;
 import com.nangorblast.engine.input.Command;
 import com.nangorblast.engine.input.KickCommand;
 import com.nangorblast.engine.input.MoveCommand;
 import com.nangorblast.engine.input.PlaceBombCommand;
 import com.nangorblast.engine.loop.BombMapTask;
 import com.nangorblast.engine.loop.PlayerActionTask;
+import com.nangorblast.engine.loop.SnapshotBuilder;
 import com.nangorblast.engine.rules.GameInitializer;
 import com.nangorblast.player.Player;
 import org.junit.jupiter.api.BeforeEach;
@@ -172,5 +174,43 @@ class BombKickTest {
         assertTrue(ctx.getBombs().isEmpty());
         assertEquals(1, ctx.getExplosions().size());
         assertTrue(ctx.getExplosions().get(0).getArea().contains(new Position(3, 1)));
+    }
+
+    private char playerSymbol() {
+        GameSnapshot snap = SnapshotBuilder.build(ctx, null);
+        return snap.items().stream()
+                .filter(i -> i.position().equals(player.getPosition()) && i.layer() == player.getLayer())
+                .findFirst().orElseThrow().symbol();
+    }
+
+    @Test
+    void kickShowsRaisedLegPoseThenBackToNormal() {
+        placeBomb(2, 1);
+        assertEquals('P', playerSymbol());
+
+        runCommands(new KickCommand(), new MoveCommand(Direction.RIGHT));
+        assertEquals('>', playerSymbol()); // kaki terangkat ke kanan
+
+        PlayerActionTask task = new PlayerActionTask(new LinkedBlockingQueue<>());
+        task.runFrame(GameContext.KICK_POSE_SECONDS, ctx); // frame tanpa tombol tetap menghitung pose
+        assertEquals('P', playerSymbol());
+    }
+
+    @Test
+    void kickLeftShowsLeftPose() {
+        player = new Player(new Position(3, 3));
+        ctx.setPlayer(player);
+        placeBomb(2, 3);
+
+        runCommands(new KickCommand(), new MoveCommand(Direction.LEFT));
+
+        assertEquals('<', playerSymbol());
+    }
+
+    @Test
+    void failedKickHasNoPose() {
+        runCommands(new KickCommand(), new MoveCommand(Direction.DOWN));
+
+        assertEquals('P', playerSymbol());
     }
 }
