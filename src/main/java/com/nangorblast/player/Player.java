@@ -51,6 +51,13 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
             return;
         }
         Position target = position.translate(d);
+        // B02 Bomb Kick: jalan ke tile yang ada bomb = menendang bomb itu, Player tetap di tempat.
+        if (BombManager.hasBombAt(ctx, target)) {
+            if (BombManager.kickBombAt(ctx, target, d)) {
+                moveCooldown = 1.0 / (speed * (1 + speedBonus));
+            }
+            return;
+        }
         if (!ctx.getMap().isInside(target) || !ctx.getMap().isWalkable(target)
                 || BombManager.hasBombAt(ctx, target) || hasAliveEnemyAt(target, ctx)) {
             return;

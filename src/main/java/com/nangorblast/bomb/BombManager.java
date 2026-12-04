@@ -1,5 +1,6 @@
 package com.nangorblast.bomb;
 
+import com.nangorblast.common.Direction;
 import com.nangorblast.common.Position;
 import com.nangorblast.enemy.Enemy;
 import com.nangorblast.engine.GameContext;
@@ -29,6 +30,40 @@ public class BombManager {
         for (Bomb b : ctx.getBombs()) {
             if (b.isActive() && b.getPosition().equals(p)) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * B02 Bomb Kick: tile yang menghentikan bomb meluncur, yaitu di luar map,
+     * tidak bisa diinjak (tembok/block), ada bomb lain, ada enemy hidup, atau ada Player.
+     */
+    public static boolean isBlockedForBomb(GameContext ctx, Position p) {
+        if (!ctx.getMap().isInside(p) || !ctx.getMap().isWalkable(p) || hasBombAt(ctx, p)) {
+            return true;
+        }
+        Player player = ctx.getPlayer();
+        if (player != null && player.isAlive() && player.getPosition().equals(p)) {
+            return true;
+        }
+        for (Enemy enemy : ctx.getEnemies()) {
+            if (enemy.isAlive() && enemy.getPosition().equals(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * B02 Bomb Kick: menendang bomb aktif di {@code p} ke arah {@code dir}.
+     *
+     * @return true kalau bomb mulai meluncur
+     */
+    public static boolean kickBombAt(GameContext ctx, Position p, Direction dir) {
+        for (Bomb b : ctx.getBombs()) {
+            if (b.isActive() && b.getPosition().equals(p)) {
+                return b.kick(dir, ctx);
             }
         }
         return false;
