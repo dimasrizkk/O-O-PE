@@ -1,17 +1,20 @@
 package com.nangorblast.engine.loop;
 
-import com.nangorblast.common.Tickable;
 import com.nangorblast.common.Position;
+import com.nangorblast.common.Tickable;
 import com.nangorblast.enemy.Boss;
+import com.nangorblast.enemy.BossPhaseManager;
 import com.nangorblast.enemy.Enemy;
+import com.nangorblast.enemy.Hades;
 import com.nangorblast.enemy.NormalEnemy;
 import com.nangorblast.engine.GameContext;
+import com.nangorblast.map.GameMap;
 import com.nangorblast.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Cabang Enemy pada flowchart F09.3: menggerakkan Normal Enemy dan Hades. */
+/** Cabang Enemy pada flowchart F09.3: menggerakkan Normal Enemy dan Boss. */
 public class EnemyTask extends TickTask<Tickable> {
 
     public static final String THREAD_NAME = "enemy-loop";
@@ -34,9 +37,44 @@ public class EnemyTask extends TickTask<Tickable> {
             }
             targets.add(enemy);
         }
-        // abis semua enemy gerak, cek player ketabrak atau kena jurus Hades
+        // sinkronkan boss aktif jika BossPhaseManager baru memunculkan DimasGanteng
+        targets.add(EnemyTask::syncBossPhase);
+        // abis semua enemy gerak, cek player ketabrak atau kena jurus Boss
         targets.add(EnemyTask::hitPlayer);
         return targets;
+    }
+
+    private static void syncBossPhase(double dtSeconds, GameContext ctx) {
+        BossPhaseManager mgr = ctx.getBossPhaseManager();
+        if (mgr == null || mgr.getActiveBoss() == null) {
+            return;
+        }
+        Boss nextBoss = mgr.getActiveBoss();
+        if (!ctx.getEnemies().contains(nextBoss)) {
+            // Hapus Hades yang sudah mati agar tidak bertumpuk dengan DimasGanteng
+            ctx.getEnemies().removeIf(enemy -> enemy instanceof Hades && !enemy.isAlive());
+
+            // Jika player kebetulan berdiri tepat di tile spawn DimasGanteng, geser ke tile walkable terdekat
+            Player player = ctx.getPlayer();
+            GameMap map = ctx.getCurrentMap();
+            if (player != null && map != null && nextBoss.getPosition().equals(player.getPosition())) {
+                int bx = nextBoss.getPosition().x();
+                int by = nextBoss.getPosition().y();
+                List<Position> candidates = List.of(
+                        new Position(bx, by - 1),
+                        new Position(bx, by + 1),
+                        new Position(bx - 1, by),
+                        new Position(bx + 1, by)
+                );
+                for (Position candidate : candidates) {
+                    if (map.isWalkable(candidate) && !candidate.equals(player.getPosition())) {
+                        nextBoss.teleportTo(candidate);
+                        break;
+                    }
+                }
+            }
+            ctx.getEnemies().add(nextBoss);
+        }
     }
 
     private static void hitPlayer(double dtSeconds, GameContext ctx) {

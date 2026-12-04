@@ -135,6 +135,21 @@ public abstract class Boss extends Enemy {
         return chosen;
     }
 
+    public void lockTargetsForCurrentPattern() {
+        lockTargetsForCurrentPattern(null);
+    }
+
+    public void lockTargetsForCurrentPattern(GameContext ctx) {
+        if (attackPattern == null) {
+            this.lockedTargetTiles = List.of();
+            return;
+        }
+        List<Position> tiles = attackPattern.computeTargetTiles(
+                this.position, this.direction, this.playerPositions, this.currentPhase, ctx
+        );
+        this.lockedTargetTiles = tiles == null ? List.of() : List.copyOf(tiles);
+    }
+
     public void updateFacingDirectionTowardNearestPlayer() {
         Position target = findNearestPlayer();
         if (target == null) {
@@ -196,6 +211,17 @@ public abstract class Boss extends Enemy {
         List<GameSnapshot.RenderItem> items = new ArrayList<>(lockedTargetTiles.size());
         for (Position tile : lockedTargetTiles) {
             items.add(new GameSnapshot.RenderItem(tile, '!', RenderLayer.WARNING));
+        }
+        return items;
+    }
+
+    public List<GameSnapshot.RenderItem> getAttackRenderItems() {
+        if (!isAlive() || !"ATTACKING".equals(lifecycleState.getStateName()) || lockedTargetTiles.isEmpty()) {
+            return List.of();
+        }
+        List<GameSnapshot.RenderItem> items = new ArrayList<>(lockedTargetTiles.size());
+        for (Position tile : lockedTargetTiles) {
+            items.add(new GameSnapshot.RenderItem(tile, '*', RenderLayer.BOSS_ATTACK));
         }
         return items;
     }

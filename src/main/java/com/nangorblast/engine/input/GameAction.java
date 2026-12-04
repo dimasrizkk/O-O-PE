@@ -13,6 +13,7 @@ public enum GameAction {
     PLACE_BOMB("key.placeBomb", 'B', "Pasang bomb"),
     SELECT_NORMAL("key.selectNormal", 'N', "Pilih Normal Bomb"),
     SELECT_PUMPED("key.selectPumped", 'E', "Pilih Pumped Bomb"),
+    SELECT_REMOTE("key.selectRemote", 'R', "Pilih Remote Bomb"),
     DETONATE("key.detonate", 'Q', "Ledakkan semua Remote Bomb"),
     PAUSE("key.pause", 'P', "Pause");
 

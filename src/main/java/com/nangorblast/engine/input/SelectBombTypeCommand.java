@@ -10,10 +10,10 @@ public record SelectBombTypeCommand(Type type) implements Command {
 
     private static final Logger log = LoggerFactory.getLogger(SelectBombTypeCommand.class);
 
-    /** Jenis yang bisa dipilih lewat tombol. Remote Bomb didapat dari Power-Up. */
     public enum Type {
         NORMAL,
-        PUMPED
+        PUMPED,
+        REMOTE
     }
 
     @Override

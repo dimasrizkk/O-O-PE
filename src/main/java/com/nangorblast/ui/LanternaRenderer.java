@@ -3,6 +3,7 @@ package com.nangorblast.ui;
 import com.googlecode.lanterna.SGR;
 import com.googlecode.lanterna.TextColor.ANSI;
 import com.googlecode.lanterna.graphics.TextGraphics;
+import com.nangorblast.common.RenderLayer;
 import com.nangorblast.engine.GameSnapshot;
 import com.nangorblast.engine.GameSnapshot.RenderItem;
 import com.nangorblast.exception.RenderException;
@@ -48,7 +49,13 @@ public class LanternaRenderer implements Renderer {
         }
         snapshot.items().stream()
                 .sorted(Comparator.comparing(RenderItem::layer))
-                .forEach(item -> drawCell(tg, item.position().x(), item.position().y(), item.symbol()));
+                .forEach(item -> {
+                    if (item.layer() == RenderLayer.BOSS_ATTACK) {
+                        drawBossAttackCell(tg, item.position().x(), item.position().y());
+                    } else {
+                        drawCell(tg, item.position().x(), item.position().y(), item.symbol());
+                    }
+                });
 
         int hudX = ORIGIN_X + snapshot.width() * CELL_WIDTH + HUD_GAP;
         hudRenderer.draw(tg, hudX, ORIGIN_Y, snapshot.hud());
@@ -71,6 +78,15 @@ public class LanternaRenderer implements Renderer {
     @Override
     public void setStatusMessage(String message) {
         statusMessage = message == null ? "" : message;
+    }
+
+    private void drawBossAttackCell(TextGraphics tg, int x, int y) {
+        tg.setForegroundColor(ANSI.YELLOW_BRIGHT);
+        tg.setBackgroundColor(ANSI.RED_BRIGHT);
+        int column = ORIGIN_X + x * CELL_WIDTH;
+        int row = ORIGIN_Y + y;
+        tg.setCharacter(column, row, ' ');
+        tg.setCharacter(column + 1, row, ' ');
     }
 
     private void drawCell(TextGraphics tg, int x, int y, char symbol) {

@@ -3,7 +3,9 @@ package com.nangorblast.explosion;
 import com.nangorblast.common.Damageable;
 import com.nangorblast.common.Position;
 import com.nangorblast.common.Tickable;
+import com.nangorblast.enemy.Boss;
 import com.nangorblast.engine.GameContext;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -30,8 +32,16 @@ public class Explosion implements Tickable {
     }
 
     public void tryHit(Damageable target, Position targetPos) {
-        if(target == null || !isActive() || !area.contains(targetPos)){ return;}
-        if(!alreadyHit.add(target)){return;}
+        if (target == null || !isActive() || !area.contains(targetPos)) {
+            return;
+        }
+        // Jangan habiskan jatah hit ledakan saat Boss masih kebal (belum vulnerable)
+        if (target instanceof Boss boss && !boss.isVulnerable()) {
+            return;
+        }
+        if (!alreadyHit.add(target)) {
+            return;
+        }
         target.takeDamage(damage);
     }
 

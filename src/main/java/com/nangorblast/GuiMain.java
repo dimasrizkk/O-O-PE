@@ -2,6 +2,7 @@ package com.nangorblast;
 
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
+import com.nangorblast.enemy.DifficultyStrategy;
 import com.nangorblast.engine.GameConfig;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameState;
@@ -27,7 +28,7 @@ import org.slf4j.LoggerFactory;
 import javax.swing.JOptionPane;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
@@ -49,7 +50,6 @@ public final class GuiMain {
     private final GameContext context = new GameContext();
     private final GameInitializer initializer;
     private final KeyBindings keyBindings;
-    // tombol dari jendela Swing ditampung di sini, terus dibaca InputThread
     private final Queue<KeyStroke> keys = new ConcurrentLinkedQueue<>();
 
     private GuiMain(GameConfig config) {
@@ -82,12 +82,10 @@ public final class GuiMain {
     }
 
     private void onKey(KeyEvent e) {
-        // F ga dipake di key binding game, jadi aman buat fullscreen
         if (e.getKeyCode() == KeyEvent.VK_F) {
             renderer.toggleFullscreen();
             return;
         }
-        // M juga ga dipake di game, buat mute
         if (e.getKeyCode() == KeyEvent.VK_M) {
             renderer.toggleMute();
             return;
@@ -105,7 +103,6 @@ public final class GuiMain {
         }
     }
 
-    // sama kayak GameEngine: menu utama sampai pemain pilih Exit
     private void run() {
         while (true) {
             switch (mainMenu()) {
@@ -121,26 +118,41 @@ public final class GuiMain {
 
     private MainMenuScreen.Choice mainMenu() {
         MainMenuScreen.Choice[] choices = MainMenuScreen.Choice.values();
-        List<String> labels = Arrays.stream(choices).map(MainMenuScreen.Choice::label).toList();
+        int totalOptions = choices.length + 1; // +1 untuk tombol DIFFICULTY di urutan ke-4
         int selected = 0;
         renderer.setBanner(null, null);
-        renderer.setStatusMessage("W/S atau panah buat milih | Enter pilih | bisa juga langsung tekan 1, 2, 3 | M suara");
+        renderer.setStatusMessage("W/S atau panah buat milih | Enter pilih | bisa tekan 1, 2, 3, 4 | M suara");
+
         while (true) {
+            DifficultyStrategy.Level currentDiff = (DifficultyStrategy.Level) context.getDifficulty();
+            List<String> labels = new ArrayList<>(totalOptions);
+            for (MainMenuScreen.Choice choice : choices) {
+                labels.add(choice.label());
+            }
+            labels.add("LEVEL: " + currentDiff.name());
+
             renderer.showMenu(labels, selected);
             KeyStroke key = waitKey();
             switch (key.getKeyType()) {
                 case Enter -> {
                     renderer.playSelect();
-                    return choices[selected];
+                    if (selected < choices.length) {
+                        return choices[selected];
+                    }
+                    context.setDifficulty(currentDiff.next());
                 }
-                case ArrowUp -> selected = (selected + choices.length - 1) % choices.length;
-                case ArrowDown -> selected = (selected + 1) % choices.length;
+                case ArrowUp -> selected = (selected + totalOptions - 1) % totalOptions;
+                case ArrowDown -> selected = (selected + 1) % totalOptions;
                 case Character -> {
                     char c = Character.toUpperCase(key.getCharacter());
                     if (c == 'W') {
-                        selected = (selected + choices.length - 1) % choices.length;
+                        selected = (selected + totalOptions - 1) % totalOptions;
                     } else if (c == 'S') {
-                        selected = (selected + 1) % choices.length;
+                        selected = (selected + 1) % totalOptions;
+                    } else if (c == '4') {
+                        selected = choices.length;
+                        context.setDifficulty(currentDiff.next());
+                        renderer.playSelect();
                     }
                     for (MainMenuScreen.Choice choice : choices) {
                         if (choice.key() == c) {
@@ -178,7 +190,6 @@ public final class GuiMain {
         }
     }
 
-    // null artinya pemain balik ke menu lewat pause
     private GameState playUntilGameOver() {
         BlockingQueue<Command> commands = new LinkedBlockingQueue<>();
         InputThread input = new InputThread(keys::poll, keyBindings, commands);
@@ -211,7 +222,6 @@ public final class GuiMain {
         }
     }
 
-    // true kalau lanjut main (resume / restart), false kalau balik ke menu
     private boolean handlePause(char pauseKey) {
         renderer.setBanner("PAUSE", pauseKey + " LANJUT   R RESTART   ESC KE MENU");
         renderer.setStatusMessage("Permainan dijeda");
@@ -261,7 +271,7 @@ public final class GuiMain {
             KeyStroke key = keys.poll();
             if (key != null) {
                 return key;
-            }
+            }   
             try {
                 TimeUnit.MILLISECONDS.sleep(20);
             } catch (InterruptedException e) {

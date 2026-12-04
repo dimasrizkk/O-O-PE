@@ -1,6 +1,8 @@
 package com.nangorblast.engine;
 
 import com.nangorblast.bomb.Bomb;
+import com.nangorblast.enemy.BossPhaseManager;
+import com.nangorblast.enemy.DifficultyStrategy;
 import com.nangorblast.enemy.Enemy;
 import com.nangorblast.explosion.Explosion;
 import com.nangorblast.map.GameMap;
@@ -29,6 +31,8 @@ public class GameContext {
     private int score;
     private double remainingTime;
     private GameMap currentMap;
+    private DifficultyStrategy difficulty = DifficultyStrategy.Level.NORMAL;
+    private BossPhaseManager bossPhaseManager;
 
     // entitas F00.1, semua list diakses di dalam withLock
     private Player player;
@@ -99,6 +103,22 @@ public class GameContext {
         return currentMap;
     }
 
+    public DifficultyStrategy getDifficulty() {
+        return difficulty;
+    }
+
+    public void setDifficulty(DifficultyStrategy difficulty) {
+        this.difficulty = difficulty == null ? DifficultyStrategy.Level.NORMAL : difficulty;
+    }
+
+    public BossPhaseManager getBossPhaseManager() {
+        return bossPhaseManager;
+    }
+
+    public void setBossPhaseManager(BossPhaseManager bossPhaseManager) {
+        this.bossPhaseManager = bossPhaseManager;
+    }
+
     public Player getPlayer() {
         return player;
     }
@@ -128,6 +148,7 @@ public class GameContext {
         withLock(() -> {
             score = 0;
             remainingTime = initialTimeSeconds;
+            bossPhaseManager = null;
         });
     }
 }

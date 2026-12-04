@@ -13,8 +13,14 @@ import java.util.List;
  *
  * @param tiles simbol tile dasar, diindeks {@code tiles[y][x]}
  * @param items entitas di atas tile (player, enemy, bomb, explosion, ...)
+ * @param taunts bubble chat taunting aktif di atas kepala NormalEnemy
  */
-public record GameSnapshot(int width, int height, char[][] tiles, List<RenderItem> items, Hud hud) {
+public record GameSnapshot(int width, int height, char[][] tiles, List<RenderItem> items,
+                           Hud hud, List<TauntBubble> taunts) {
+
+    public GameSnapshot(int width, int height, char[][] tiles, List<RenderItem> items, Hud hud) {
+        this(width, height, tiles, items, hud, List.of());
+    }
 
     public GameSnapshot {
         if (tiles.length != height) {
@@ -29,6 +35,7 @@ public record GameSnapshot(int width, int height, char[][] tiles, List<RenderIte
         }
         tiles = copy;
         items = List.copyOf(items);
+        taunts = taunts == null ? List.of() : List.copyOf(taunts);
     }
 
     public char tileAt(int x, int y) {
@@ -52,8 +59,18 @@ public record GameSnapshot(int width, int height, char[][] tiles, List<RenderIte
         }
     }
 
+    /** Bubble chat taunting di atas kepala NormalEnemy. */
+    public record TauntBubble(Position position, String text) {
+    }
+
     /** Informasi yang ditampilkan di samping map. {@code bossStatus} boleh null. */
     public record Hud(int lives, int score, int remainingSeconds, String selectedBomb,
-                      int activeBombs, int bombCapacity, int blastRange, String bossStatus) {
+                      int activeBombs, int bombCapacity, int blastRange, String bossStatus,
+                      boolean remoteUnlocked) {
+
+        public Hud(int lives, int score, int remainingSeconds, String selectedBomb,
+                   int activeBombs, int bombCapacity, int blastRange, String bossStatus) {
+            this(lives, score, remainingSeconds, selectedBomb, activeBombs, bombCapacity, blastRange, bossStatus, false);
+        }
     }
 }

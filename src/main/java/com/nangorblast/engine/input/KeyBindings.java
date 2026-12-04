@@ -25,6 +25,7 @@ public class KeyBindings {
         bind(config, GameAction.PLACE_BOMB, new PlaceBombCommand());
         bind(config, GameAction.SELECT_NORMAL, new SelectBombTypeCommand(SelectBombTypeCommand.Type.NORMAL));
         bind(config, GameAction.SELECT_PUMPED, new SelectBombTypeCommand(SelectBombTypeCommand.Type.PUMPED));
+        bind(config, GameAction.SELECT_REMOTE, new SelectBombTypeCommand(SelectBombTypeCommand.Type.REMOTE));
         bind(config, GameAction.DETONATE, new DetonateCommand());
         bind(config, GameAction.PAUSE, new PauseCommand());
     }

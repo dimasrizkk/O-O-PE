@@ -7,10 +7,12 @@ import com.nangorblast.explosion.Explosion;
 import com.nangorblast.explosion.ExplosionArea;
 import com.nangorblast.explosion.ExplosionCalculator;
 import com.nangorblast.map.Block;
+import com.nangorblast.map.DestructibleBlock;
 import com.nangorblast.map.Tile;
 import com.nangorblast.player.Player;
 import com.nangorblast.powerup.PowerUp;
 import com.nangorblast.powerup.PowerUpFactory;
+import com.nangorblast.powerup.PowerUpType;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
@@ -21,9 +23,11 @@ public class BombManager {
     private static final double DROP_CHANCE = 0.30;
 
     public static boolean hasBombAt(GameContext ctx, Position p) {
-        if(ctx.getBombs()==null){return false;}
-        for(Bomb b : ctx.getBombs()){
-            if(b.isActive() && b.getPosition().equals(p)){
+        if (ctx.getBombs() == null) {
+            return false;
+        }
+        for (Bomb b : ctx.getBombs()) {
+            if (b.isActive() && b.getPosition().equals(p)) {
                 return true;
             }
         }
@@ -31,32 +35,36 @@ public class BombManager {
     }
 
     public static void detonateRemoteBombs(GameContext ctx, Player owner) {
-        if(ctx.getBombs()==null){ return;}
-        for(Bomb b : ctx.getBombs()){
-            if(b.isActive() && b.getOwner() == owner && b.isManual()){
+        if (ctx.getBombs() == null) {
+            return;
+        }
+        for (Bomb b : ctx.getBombs()) {
+            if (b.isActive() && b.getOwner() == owner && b.isManual()) {
                 b.trigger();
             }
         }
     }
 
     public static void collectPowerUpAt(GameContext ctx, Position p, Player player) {
-        if(ctx.getPowerUps()==null){return;}
-        for(PowerUp pu : ctx.getPowerUps()){
-            if(pu.isActive() && pu.getPosition().equals(p)){
+        if (ctx.getPowerUps() == null) {
+            return;
+        }
+        for (PowerUp pu : ctx.getPowerUps()) {
+            if (pu.isActive() && pu.getPosition().equals(p)) {
                 pu.collectBy(player);
             }
         }
     }
 
     public static void update(double dtSeconds, GameContext ctx) {
-        for(Bomb b : ctx.getBombs()){
+        for (Bomb b : ctx.getBombs()) {
             b.update(dtSeconds, ctx);
         }
-        for(Explosion exp : ctx.getExplosions()){
+        for (Explosion exp : ctx.getExplosions()) {
             exp.update(dtSeconds, ctx);
         }
         Queue<Bomb> queue = new ArrayDeque<>();
-        for(Bomb b : ctx.getBombs()){
+        for (Bomb b : ctx.getBombs()) {
             if (b.readyToExplode()) {
                 queue.add(b);
             }
@@ -80,7 +88,11 @@ public class BombManager {
             for (Position pos : area.blocksToDestroy()) {
                 Tile tile = ctx.getMap().getTile(pos);
                 if (tile instanceof Block block && block.destroy()) {
-                    dropPowerUp(ctx, pos);
+                    if (block instanceof DestructibleBlock db && db.hidesRemoteDetonator()) {
+                        ctx.getPowerUps().add(PowerUpFactory.create(PowerUpType.REMOTE_DETONATOR, pos));
+                    } else {
+                        dropPowerUp(ctx, pos);
+                    }
                 }
             }
 

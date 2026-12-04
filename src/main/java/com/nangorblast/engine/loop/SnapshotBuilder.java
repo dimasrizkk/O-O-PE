@@ -3,9 +3,10 @@ package com.nangorblast.engine.loop;
 import com.nangorblast.bomb.Bomb;
 import com.nangorblast.common.Position;
 import com.nangorblast.common.RenderLayer;
-import com.nangorblast.engine.GameContext;
 import com.nangorblast.enemy.Boss;
 import com.nangorblast.enemy.Enemy;
+import com.nangorblast.enemy.NormalEnemy;
+import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameSnapshot;
 import com.nangorblast.explosion.Explosion;
 import com.nangorblast.map.GameMap;
@@ -38,6 +39,7 @@ public final class SnapshotBuilder {
         }
 
         List<GameSnapshot.RenderItem> items = new ArrayList<>();
+        List<GameSnapshot.TauntBubble> taunts = new ArrayList<>();
         for (PowerUp powerUp : ctx.getPowerUps()) {
             if (powerUp.isActive()) {
                 items.add(GameSnapshot.RenderItem.of(powerUp));
@@ -51,8 +53,12 @@ public final class SnapshotBuilder {
                 continue;
             }
             items.add(GameSnapshot.RenderItem.of(enemy));
+            if (enemy instanceof NormalEnemy normal && normal.getCurrentTaunt() != null) {
+                taunts.add(new GameSnapshot.TauntBubble(normal.getPosition(), normal.getCurrentTaunt()));
+            }
             if (enemy instanceof Boss boss) {
                 items.addAll(boss.getWarningRenderItems());
+                items.addAll(boss.getAttackRenderItems());
             }
         }
         if (ctx.getPlayer() != null && ctx.getPlayer().isAlive()) {
@@ -66,6 +72,6 @@ public final class SnapshotBuilder {
             }
         }
 
-        return new GameSnapshot(GameMap.WIDTH, GameMap.HEIGHT, tiles, items, hud);
+        return new GameSnapshot(GameMap.WIDTH, GameMap.HEIGHT, tiles, items, hud, taunts);
     }
 }

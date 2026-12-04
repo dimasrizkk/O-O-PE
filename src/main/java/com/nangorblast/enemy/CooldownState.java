@@ -2,38 +2,46 @@ package com.nangorblast.enemy;
 
 import com.nangorblast.engine.GameContext;
 
+import java.util.List;
+
 public class CooldownState implements BossLifecycleState {
     public static final double DEFAULT_COOLDOWN_SECONDS = 5.0;
     public static final double VULNERABLE_WINDOW_SECONDS = 4.0;
 
-    private final double initialDuration;
+    private final double durationSeconds;
     private final boolean grantVulnerabilityOnEnter;
+    private double remainingTime;
 
     public CooldownState() {
         this(DEFAULT_COOLDOWN_SECONDS, false);
     }
 
+    public CooldownState(double durationSeconds) {
+        this(durationSeconds, false);
+    }
+
     public CooldownState(double durationSeconds, boolean grantVulnerabilityOnEnter) {
-        this.initialDuration = durationSeconds;
+        this.durationSeconds = durationSeconds;
         this.grantVulnerabilityOnEnter = grantVulnerabilityOnEnter;
+        this.remainingTime = durationSeconds;
     }
 
     @Override
     public void enter(Boss boss, GameContext ctx) {
-        boss.setAttackCooldown(initialDuration);
-        boss.setLockedTargetTiles(java.util.List.of());
+        this.remainingTime = durationSeconds;
+        boss.lockedTargetTiles = List.of();
         if (grantVulnerabilityOnEnter) {
-            boss.activateVulnerability(VULNERABLE_WINDOW_SECONDS);
-        } else {
-            boss.clearVulnerability();
+            double vulnWindow = (boss instanceof DimasGanteng dimas)
+                    ? dimas.getDifficulty().dimasVulnerableSeconds()
+                    : VULNERABLE_WINDOW_SECONDS;
+            boss.activateVulnerability(vulnWindow);
         }
     }
 
     @Override
     public void update(Boss boss, double dtSeconds, GameContext ctx) {
-        double remaining = boss.getAttackCooldown() - dtSeconds;
-        boss.setAttackCooldown(Math.max(0.0, remaining));
-        if (remaining <= 0.0) {
+        remainingTime -= dtSeconds;
+        if (remainingTime <= 0.0) {
             boss.changeState(new WarningState(), ctx);
         }
     }

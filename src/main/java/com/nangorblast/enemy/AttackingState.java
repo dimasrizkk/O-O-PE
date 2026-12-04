@@ -17,7 +17,10 @@ public class AttackingState implements BossLifecycleState {
         if (remainingTime <= 0.0) {
             AttackPattern finishedPattern = boss.getAttackPattern();
             boolean shouldBeVulnerable = finishedPattern != null && boss.triggersVulnerability(finishedPattern);
-            boss.changeState(new CooldownState(CooldownState.DEFAULT_COOLDOWN_SECONDS, shouldBeVulnerable), ctx);
+            double cooldownSeconds = (boss instanceof DimasGanteng dimas)
+                    ? dimas.getDifficulty().dimasCooldownSeconds()
+                    : CooldownState.DEFAULT_COOLDOWN_SECONDS;
+            boss.changeState(new CooldownState(cooldownSeconds, shouldBeVulnerable), ctx);
         }
     }
 

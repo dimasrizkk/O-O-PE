@@ -9,6 +9,7 @@ public enum RenderLayer {
     BLOCK,
     POWER_UP,
     BOMB,
+    BOSS_ATTACK,
     ENEMY,
     PLAYER,
     EXPLOSION,

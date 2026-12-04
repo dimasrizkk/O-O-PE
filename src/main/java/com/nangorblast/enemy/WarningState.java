@@ -13,41 +13,18 @@ public class WarningState implements BossLifecycleState {
 
     @Override
     public void enter(Boss boss, GameContext ctx) {
-        remainingTime = WARNING_DURATION_SECONDS;
+        remainingTime = (boss instanceof DimasGanteng dimas)
+                ? dimas.getDifficulty().dimasWarningSeconds()
+                : WARNING_DURATION_SECONDS;
         boss.updateFacingDirectionTowardNearestPlayer();
         AttackPattern pattern = boss.selectNextAttackPattern(ctx);
 
         // Teleportasi boss ke tile walkable di dekat player jika memakai ShadowBlink
         List<Position> players = boss.getPlayerPositions();
         if (hasShadowBlink(pattern) && players != null && !players.isEmpty() && boss.getMap() != null) {
-            Position targetPlayer = players.get(0);
-            for (Direction dir : Direction.values()) {
-                Position blinkSpot = targetPlayer.translate(dir, 1);
-                if (boss.getMap().isWalkable(blinkSpot)) {
-                    boss.teleportTo(blinkSpot);
-                    break;
-                }
-            }
+            teleportNearPlayer(boss, players.get(0));
         }
-
-        List<Position> targets = pattern.computeTargetTiles(
-                boss.getPosition(),
-                boss.getDirection(),
-                boss.getPlayerPositions(),
-                boss.getCurrentPhase(),
-                ctx
-        );
-        boss.setLockedTargetTiles(targets);
-    }
-
-    private boolean hasShadowBlink(AttackPattern pattern) {
-        if (pattern instanceof ShadowBlinkSlashAttack) {
-            return true;
-        }
-        if (pattern instanceof CompositeComboAttack combo) {
-            return combo.containsPattern(ShadowBlinkSlashAttack.class);
-        }
-        return false;
+        boss.lockTargetsForCurrentPattern(ctx);
     }
 
     @Override
@@ -55,6 +32,28 @@ public class WarningState implements BossLifecycleState {
         remainingTime -= dtSeconds;
         if (remainingTime <= 0.0) {
             boss.changeState(new AttackingState(), ctx);
+        }
+    }
+
+    private boolean hasShadowBlink(AttackPattern pattern) {
+        if (pattern == null) {
+            return false;
+        }
+        if (pattern instanceof ShadowBlinkSlashAttack) {
+            return true;
+        }
+        String patternName = pattern.getName();
+        return patternName != null && patternName.toLowerCase().contains("blink");
+    }
+
+    private void teleportNearPlayer(Boss boss, Position targetPlayer) {
+        for (Direction dir : Direction.values()) {
+            Position candidate = targetPlayer.translate(dir);
+            if (boss.getMap().isWalkable(candidate) && !candidate.equals(targetPlayer)) {
+                boss.setPosition(candidate);
+                boss.updateFacingDirectionTowardNearestPlayer();
+                return;
+            }
         }
     }
 

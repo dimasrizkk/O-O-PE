@@ -1,6 +1,8 @@
 package com.nangorblast.engine.loop;
 
 import com.nangorblast.enemy.Boss;
+import com.nangorblast.enemy.BossPhaseManager;
+import com.nangorblast.enemy.DimasGanteng;
 import com.nangorblast.enemy.Enemy;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameSnapshot;
@@ -157,17 +159,25 @@ public class GameLoop implements AutoCloseable {
         int seconds = (int) Math.ceil(ctx.getRemainingTime());
         Player player = ctx.getPlayer();
         if (player == null) {
-            return new GameSnapshot.Hud(3, ctx.getScore(), seconds, "Normal", 0, 1, 1, null);
+            return new GameSnapshot.Hud(3, ctx.getScore(), seconds, "Normal", 0, 1, 1, null, false);
         }
         String bomb = player.getSelectedBomb().name();
         bomb = bomb.charAt(0) + bomb.substring(1).toLowerCase();
         return new GameSnapshot.Hud(player.getLives(), ctx.getScore(), seconds, bomb,
                 player.getActiveBombs(), player.getBombCapacity(), player.getBlastRange(),
-                bossStatus(ctx));
+                bossStatus(ctx), player.isRemoteUnlocked());
     }
 
-    // contoh: "Hades 6/8", atau "Kalah" kalau Hades udah mati
+    // contoh: "Hades 6/8", "Dimas 4/4", atau "Kalah" kalau semua boss udah mati
     private static String bossStatus(GameContext ctx) {
+        BossPhaseManager mgr = ctx.getBossPhaseManager();
+        if (mgr != null && mgr.getActiveBoss() != null) {
+            Boss active = mgr.getActiveBoss();
+            String name = (active instanceof DimasGanteng) ? "Dimas" : "Hades";
+            return active.isAlive()
+                    ? name + " " + active.getHealth() + "/" + active.getMaxHealth()
+                    : "Kalah";
+        }
         for (Enemy enemy : ctx.getEnemies()) {
             if (enemy instanceof Boss boss) {
                 return boss.isAlive()

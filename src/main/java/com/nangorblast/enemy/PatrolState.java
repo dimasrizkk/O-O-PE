@@ -18,8 +18,10 @@ public class PatrolState implements EnemyBehaviorState {
     @Override
     public void update(NormalEnemy enemy, double dtSeconds, GameContext ctx) {
         List<Position> players = enemy.getPlayerPositions();
-        if (enemy.getArchetype() == EnemyArchetype.MAGMA_STALKER && enemy.isPlayerWithinDetectionRange(players)) {
-            enemy.changeState(new ChaseState(), ctx);
+        boolean canChase = enemy.getArchetype() == EnemyArchetype.MAGMA_STALKER
+                || enemy.getDifficulty().useSmartBfs();
+        if (canChase && enemy.isPlayerWithinDetectionRange(players)) {
+            enemy.changeState(enemy.getDifficulty().createChaseBehavior(), ctx);
             return;
         }
 
@@ -29,14 +31,13 @@ public class PatrolState implements EnemyBehaviorState {
         }
         enemy.moveAccumulator -= 1.0;
 
-        if (!enemy.tryStep(DIRECTIONS[dirIndex], enemy.getMap())) {
-            dirIndex = (dirIndex + 1) % DIRECTIONS.length;
-            for (int i = 0; i < DIRECTIONS.length; i++) {
-                Direction candidate = DIRECTIONS[(dirIndex + i) % DIRECTIONS.length];
-                if (enemy.tryStep(candidate, enemy.getMap())) {
-                    dirIndex = (dirIndex + i) % DIRECTIONS.length;
-                    break;
-                }
+        for (int attempt = 0; attempt < DIRECTIONS.length; attempt++) {
+            Direction dir = DIRECTIONS[(dirIndex + attempt) % DIRECTIONS.length];
+            Position next = enemy.getPosition().translate(dir);
+            if (enemy.getMap() != null && enemy.getMap().isWalkable(next)) {
+                enemy.setPosition(next);
+                dirIndex = (dirIndex + attempt) % DIRECTIONS.length;
+                return;
             }
         }
     }

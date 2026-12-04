@@ -3,7 +3,6 @@ package com.nangorblast.player;
 import com.nangorblast.bomb.Bomb;
 import com.nangorblast.bomb.BombFactory;
 import com.nangorblast.bomb.BombManager;
-import com.nangorblast.exception.BombPlacementException;
 import com.nangorblast.bomb.BombType;
 import com.nangorblast.common.Damageable;
 import com.nangorblast.common.Direction;
@@ -14,6 +13,7 @@ import com.nangorblast.common.Renderable;
 import com.nangorblast.common.Tickable;
 import com.nangorblast.enemy.Enemy;
 import com.nangorblast.engine.GameContext;
+import com.nangorblast.exception.BombPlacementException;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -47,23 +47,24 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
     }
 
     public void move(Direction d, GameContext ctx) {
-        if(moveCooldown>0){
+        if (moveCooldown > 0) {
             return;
         }
         Position target = position.translate(d);
-        if(!ctx.getMap().isInside(target) || !ctx.getMap().isWalkable(target) || BombManager.hasBombAt(ctx, target) || hasAliveEnemyAt(target, ctx)){
+        if (!ctx.getMap().isInside(target) || !ctx.getMap().isWalkable(target)
+                || BombManager.hasBombAt(ctx, target) || hasAliveEnemyAt(target, ctx)) {
             return;
         }
         position = target;
-        moveCooldown = 1.0 / (speed * (1+speedBonus));
+        moveCooldown = 1.0 / (speed * (1 + speedBonus));
         BombManager.collectPowerUpAt(ctx, position, this);
     }
 
     public Bomb placeBomb(GameContext ctx) throws BombPlacementException {
-        if(activeBombs >= bombCapacity){
+        if (activeBombs >= bombCapacity) {
             throw new BombPlacementException("Kapasitas bomb penuh");
         }
-        if(BombManager.hasBombAt(ctx, position)){
+        if (BombManager.hasBombAt(ctx, position)) {
             throw new BombPlacementException("Sudah ada bomb pada tile ini");
         }
         Bomb bomb = BombFactory.createBomb(selectedBomb, position, this, blastRange);
@@ -73,14 +74,14 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
     }
 
     public void selectBomb(BombType type) {
-        if (type== BombType.REMOTE && !remoteUnlocked){
+        if (type == BombType.REMOTE && !remoteUnlocked) {
             return;
         }
         selectedBomb = type;
     }
 
     public void detonate(GameContext ctx) {
-        if(!remoteUnlocked){
+        if (!remoteUnlocked) {
             return;
         }
         BombManager.detonateRemoteBombs(ctx, this);
@@ -93,60 +94,60 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
         visited.add(spawnPoint);
 
         Position found = null;
-        while (!queue.isEmpty()){
+        while (!queue.isEmpty()) {
             Position current = queue.poll();
-            if(isTileFree(current, ctx)){
+            if (isTileFree(current, ctx)) {
                 found = current;
                 break;
             }
-            for(Direction dir : Direction.values()){
+            for (Direction dir : Direction.values()) {
                 Position next = current.translate(dir);
-                if(ctx.getMap().isInside(next) && visited.add(next)){
+                if (ctx.getMap().isInside(next) && visited.add(next)) {
                     queue.add(next);
                 }
             }
         }
         this.position = (found != null) ? found : spawnPoint;
         this.invulnerableLeft = INVULNERABLE_DURATION;
-        this.moveCooldown = 0.0;        
+        this.moveCooldown = 0.0;
     }
 
     @Override
     public void takeDamage(int amount) {
-        if(invulnerableLeft>0 || !isAlive()){
+        if (invulnerableLeft > 0 || !isAlive()) {
             return;
         }
         lives--;
-        if(lives>0){
+        if (lives > 0) {
             needsRespawn = true;
         }
     }
 
     @Override
     public boolean isAlive() {
-        return lives>0;
+        return lives > 0;
     }
 
     @Override
     public void update(double dtSeconds, GameContext ctx) {
-        if(moveCooldown>0){
+        if (moveCooldown > 0) {
             moveCooldown = Math.max(0.0, moveCooldown - dtSeconds);
         }
-        if(invulnerableLeft > 0){
+        if (invulnerableLeft > 0) {
             invulnerableLeft = Math.max(0.0, invulnerableLeft - dtSeconds);
         }
-        if(needsRespawn){
+        if (needsRespawn) {
             respawn(ctx);
             needsRespawn = false;
         }
     }
 
     public void onBombFinished() {
-        activeBombs = Math.max(0, activeBombs-1);
+        activeBombs = Math.max(0, activeBombs - 1);
     }
 
     public void addBombCapacity() {
-        bombCapacity = Math.min(bombCapacity+1, MAX_BOMB_CAPACITY);
+        bombCapacity = Math.min(bombCapacity + 1, MAX_BOMB_CAPACITY);
     }
 
     public void addBlastRange() {
@@ -159,6 +160,7 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
 
     public void unlockRemote() {
         remoteUnlocked = true;
+        selectedBomb = BombType.REMOTE;
     }
 
     public void addLife() {
@@ -170,7 +172,7 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
     }
 
     public int getBombCapacity() {
-        return  bombCapacity;
+        return bombCapacity;
     }
 
     public int getActiveBombs() {
@@ -190,7 +192,7 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
     }
 
     public boolean isInvulnerable() {
-        return invulnerableLeft>0;
+        return invulnerableLeft > 0;
     }
 
     @Override
@@ -202,10 +204,10 @@ public class Player extends Entity implements Damageable, Tickable, Renderable {
     public RenderLayer getLayer() {
         return RenderLayer.PLAYER;
     }
-    
-    //helper
+
     private boolean isTileFree(Position pos, GameContext ctx) {
-        return ctx.getMap().isInside(pos) && ctx.getMap().isWalkable(pos) && !BombManager.hasBombAt(ctx, pos) && !hasAliveEnemyAt(pos, ctx);
+        return ctx.getMap().isInside(pos) && ctx.getMap().isWalkable(pos)
+                && !BombManager.hasBombAt(ctx, pos) && !hasAliveEnemyAt(pos, ctx);
     }
 
     private boolean hasAliveEnemyAt(Position pos, GameContext ctx) {

@@ -1,8 +1,10 @@
 package com.nangorblast.engine.rules;
 
+import com.nangorblast.enemy.BossPhaseManager;
+import com.nangorblast.enemy.DifficultyStrategy;
+import com.nangorblast.enemy.EnemyFactory;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameState;
-import com.nangorblast.enemy.EnemyFactory;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.map.MapLoader;
 import com.nangorblast.map.MapValidator;
@@ -51,7 +53,7 @@ public class GameInitializer {
             ctx.setCurrentMap(map);
             spawnEntities(ctx, map);
         });
-        log.info("Map {} dimuat, timer {} detik", mapFile, timerSeconds);
+        log.info("Map {} dimuat, timer {} detik, difficulty {}", mapFile, timerSeconds, ctx.getDifficulty().name());
         ctx.getStateManager().transitionTo(GameState.PLAYING);
     }
 
@@ -74,11 +76,17 @@ public class GameInitializer {
         ctx.getStateManager().transitionTo(GameState.PLAYING);
     }
 
-    // player baru di spawn (nyawa, kapasitas, range balik ke awal), enemy sama Hades dibuat ulang
+    // player baru di spawn, enemy dan sequential boss dibuat ulang sesuai difficulty
     private static void spawnEntities(GameContext ctx, GameMap map) {
+        DifficultyStrategy difficulty = ctx.getDifficulty();
         ctx.setPlayer(new Player(map.getPlayerSpawn()));
         ctx.getEnemies().clear();
-        ctx.getEnemies().addAll(EnemyFactory.createAllEnemies(map));
+        ctx.getEnemies().addAll(EnemyFactory.createNormalEnemies(map, difficulty));
+
+        BossPhaseManager bossManager = EnemyFactory.createSequentialBossManager(map, difficulty);
+        ctx.setBossPhaseManager(bossManager);
+        ctx.getEnemies().add(bossManager.getActiveBoss());
+
         ctx.getBombs().clear();
         ctx.getExplosions().clear();
         ctx.getPowerUps().clear();

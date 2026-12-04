@@ -1,5 +1,6 @@
 package com.nangorblast.engine.rules;
 
+import com.nangorblast.enemy.Boss;
 import com.nangorblast.enemy.Enemy;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.GameState;
@@ -25,7 +26,12 @@ public class GameOverChecker {
         if (!player.isAlive()) {
             return Optional.of(GameState.LOSE);
         }
-        boolean semuaKalah = ctx.getEnemies().stream().noneMatch(Enemy::isAlive);
+        boolean noAliveEnemies = ctx.getEnemies().stream().noneMatch(Enemy::isAlive);
+        boolean hasBossInWorld = ctx.getEnemies().stream().anyMatch(enemy -> enemy instanceof Boss);
+        boolean bossPhaseDone = !hasBossInWorld
+                || ctx.getBossPhaseManager() == null
+                || ctx.getBossPhaseManager().isAllBossesDefeated();
+        boolean semuaKalah = noAliveEnemies && bossPhaseDone;
         // bonus akhir pas menang diurus ScoreManager, di sini cuma nentuin menang atau ngga
         if (semuaKalah && player.getPosition().equals(ctx.getCurrentMap().getExit())) {
             return Optional.of(GameState.WIN);
