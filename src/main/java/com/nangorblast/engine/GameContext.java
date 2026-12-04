@@ -40,6 +40,8 @@ public class GameContext {
     private final List<Bomb> bombs = new ArrayList<>();
     private final List<Explosion> explosions = new ArrayList<>();
     private final List<PowerUp> powerUps = new ArrayList<>();
+    /** B02 Bomb Kick: tombol kick sudah ditekan, arah berikutnya dipakai untuk menendang. */
+    private boolean kickArmed;
 
     public ReentrantLock getWorldLock() {
         return worldLock;
@@ -149,6 +151,15 @@ public class GameContext {
             score = 0;
             remainingTime = initialTimeSeconds;
             bossPhaseManager = null;
+            kickArmed = false;
         });
+    }
+
+    public boolean isKickArmed() {
+        return kickArmed;
+    }
+
+    public void setKickArmed(boolean kickArmed) {
+        this.kickArmed = kickArmed;
     }
 }

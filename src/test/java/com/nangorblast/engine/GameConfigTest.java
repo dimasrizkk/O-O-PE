@@ -33,9 +33,11 @@ class GameConfigTest {
 
     @Test
     void readsCustomValuesCaseInsensitive() throws IOException {
-        GameConfig config = GameConfig.load(write("game.timer.seconds=120\nkey.up=i\nkey.down=k\n"));
+        // K bawaannya tombol kick (B02), jadi kick dipindah supaya tidak dobel dengan key.down
+        GameConfig config = GameConfig.load(write("game.timer.seconds=120\nkey.up=i\nkey.down=k\nkey.kick=x\n"));
         assertEquals(120, config.timerSeconds());
         assertEquals('I', config.keyFor(GameAction.MOVE_UP));
+        assertEquals('X', config.keyFor(GameAction.KICK));
     }
 
     @Test

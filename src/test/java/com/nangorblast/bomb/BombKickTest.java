@@ -4,7 +4,9 @@ import com.nangorblast.common.Direction;
 import com.nangorblast.common.Position;
 import com.nangorblast.engine.GameContext;
 import com.nangorblast.engine.input.Command;
+import com.nangorblast.engine.input.KickCommand;
 import com.nangorblast.engine.input.MoveCommand;
+import com.nangorblast.engine.input.PlaceBombCommand;
 import com.nangorblast.engine.loop.BombMapTask;
 import com.nangorblast.engine.loop.PlayerActionTask;
 import com.nangorblast.engine.rules.GameInitializer;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -63,13 +66,24 @@ class BombKickTest {
 
     @Test
     void slidesOverLavaAndStopsBeforePlayer() {
-        ctx.setPlayer(new Player(new Position(6, 3)));
-        Bomb bomb = placeBomb(1, 3);
+        ctx.setPlayer(new Player(new Position(5, 3)));
+        Bomb bomb = placeBomb(2, 3);
 
         assertTrue(bomb.kick(Direction.RIGHT, ctx));
         bomb.update(1.0, ctx);
 
-        assertEquals(new Position(5, 3), bomb.getPosition()); // lewat lava (4,3), berhenti sebelum Player
+        assertEquals(new Position(4, 3), bomb.getPosition()); // berhenti di lava (4,3), sebelum Player (5,3)
+    }
+
+    @Test
+    void slidesAtMostMaxKickTiles() {
+        Bomb bomb = placeBomb(1, 3); // baris 3 masih kosong sampai x=12
+
+        assertTrue(bomb.kick(Direction.RIGHT, ctx));
+        bomb.update(1.0, ctx);
+
+        assertEquals(new Position(1 + Bomb.MAX_KICK_TILES, 3), bomb.getPosition());
+        assertFalse(bomb.isSliding());
     }
 
     @Test
@@ -83,18 +97,56 @@ class BombKickTest {
         assertTrue(bomb.isSliding());
     }
 
-    @Test
-    void walkingIntoBombKicksItThroughGameLoopTasks() {
-        Bomb bomb = placeBomb(2, 1); // tepat di kanan spawn Player (1,1)
-        BlockingQueue<Command> queue = new LinkedBlockingQueue<>();
-        queue.add(new MoveCommand(Direction.RIGHT));
-
+    private void runCommands(Command... commands) {
+        BlockingQueue<Command> queue = new LinkedBlockingQueue<>(List.of(commands));
         new PlayerActionTask(queue).runFrame(0.016, ctx);
+    }
+
+    @Test
+    void walkingIntoBombDoesNotKick() {
+        Bomb bomb = placeBomb(2, 1); // tepat di kanan spawn Player (1,1)
+
+        runCommands(new MoveCommand(Direction.RIGHT));
+
+        assertFalse(bomb.isSliding());
+        assertEquals(new Position(1, 1), player.getPosition()); // bomb tetap menghalangi
+    }
+
+    @Test
+    void kickKeyThenDirectionKicksThroughGameLoopTasks() {
+        Bomb bomb = placeBomb(2, 1);
+
+        runCommands(new KickCommand(), new MoveCommand(Direction.RIGHT));
         assertTrue(bomb.isSliding());
         assertEquals(new Position(1, 1), player.getPosition()); // Player tidak ikut pindah
+        assertFalse(ctx.isKickArmed());
 
         new BombMapTask().runFrame(1.0, ctx);
         assertEquals(new Position(3, 1), bomb.getPosition());
+    }
+
+    @Test
+    void kickBombOnOwnTileRightAfterPlacing() {
+        // Player di spawn (1,1), pasang bomb di tempat, lalu langsung K + kanan
+        runCommands(new PlaceBombCommand(), new KickCommand(), new MoveCommand(Direction.RIGHT));
+
+        Bomb bomb = ctx.getBombs().get(0);
+        assertTrue(bomb.isSliding());
+        assertEquals(new Position(1, 1), player.getPosition()); // Player tetap di tempat
+
+        new BombMapTask().runFrame(1.0, ctx);
+        assertEquals(new Position(3, 1), bomb.getPosition()); // (2,1), (3,1), berhenti sebelum block D
+    }
+
+    @Test
+    void kickWithoutBombInThatDirectionDoesNothing() {
+        runCommands(new KickCommand(), new MoveCommand(Direction.DOWN));
+
+        assertEquals(new Position(1, 1), player.getPosition()); // arah dipakai untuk kick, bukan jalan
+        assertFalse(ctx.isKickArmed());
+
+        runCommands(new MoveCommand(Direction.DOWN));
+        assertEquals(new Position(1, 2), player.getPosition()); // setelah itu jalan normal lagi
     }
 
     @Test
@@ -103,7 +155,7 @@ class BombKickTest {
         ctx.setPlayer(player);
         Bomb bomb = placeBomb(3, 1); // di belakangnya block D (4,1)
 
-        player.move(Direction.RIGHT, ctx);
+        runCommands(new KickCommand(), new MoveCommand(Direction.RIGHT));
 
         assertFalse(bomb.isSliding());
         assertEquals(new Position(3, 1), bomb.getPosition());
