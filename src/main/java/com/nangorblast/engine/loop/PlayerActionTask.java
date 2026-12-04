@@ -31,10 +31,9 @@ public class PlayerActionTask implements FrameTask {
     public void runFrame(double dtSeconds, GameContext ctx) {
         List<Command> commands = new ArrayList<>();
         queue.drainTo(commands);
-        if (commands.isEmpty()) {
-            return;
-        }
         ctx.withLock(() -> {
+            // Animasi pose kick (B02) tetap berjalan walau frame ini tidak ada tombol.
+            ctx.tickKickPose(dtSeconds);
             for (Command command : commands) {
                 // Tombol setelah pause di frame yang sama diabaikan.
                 if (!ctx.getStateManager().is(GameState.PLAYING)) {

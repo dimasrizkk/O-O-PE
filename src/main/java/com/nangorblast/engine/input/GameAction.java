@@ -15,6 +15,7 @@ public enum GameAction {
     SELECT_PUMPED("key.selectPumped", 'E', "Pilih Pumped Bomb"),
     SELECT_REMOTE("key.selectRemote", 'R', "Pilih Remote Bomb"),
     DETONATE("key.detonate", 'Q', "Ledakkan semua Remote Bomb"),
+    KICK("key.kick", 'K', "Tendang bomb (tekan K lalu W/A/S/D)"),
     PAUSE("key.pause", 'P', "Pause");
 
     private final String configKey;

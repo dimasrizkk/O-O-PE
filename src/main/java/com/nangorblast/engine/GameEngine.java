@@ -83,7 +83,8 @@ public class GameEngine {
 
         BlockingQueue<Command> commands = new LinkedBlockingQueue<>();
         InputThread input = new InputThread(screen::pollKey, keyBindings, commands);
-        renderer.setStatusMessage("Tekan " + config.keyFor(GameAction.PAUSE) + " atau Esc untuk pause.");
+        renderer.setStatusMessage(config.keyFor(GameAction.KICK) + "+WASD tendang bomb. Tekan "
+                + config.keyFor(GameAction.PAUSE) + " atau Esc untuk pause.");
 
         try (GameLoop loop = new GameLoop(context, renderer, new GameOverChecker(), new GameClock(),
                 config.frameMillis(),
