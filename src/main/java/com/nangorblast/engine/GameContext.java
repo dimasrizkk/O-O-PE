@@ -1,6 +1,7 @@
 package com.nangorblast.engine;
 
 import com.nangorblast.bomb.Bomb;
+import com.nangorblast.common.Direction;
 import com.nangorblast.enemy.BossPhaseManager;
 import com.nangorblast.enemy.DifficultyStrategy;
 import com.nangorblast.enemy.Enemy;
@@ -40,6 +41,11 @@ public class GameContext {
     private final List<Bomb> bombs = new ArrayList<>();
     private final List<Explosion> explosions = new ArrayList<>();
     private final List<PowerUp> powerUps = new ArrayList<>();
+    /** B02 Bomb Kick: tombol kick sudah ditekan, arah berikutnya dipakai untuk menendang. */
+    private boolean kickArmed;
+    /** B02 Bomb Kick: sisa waktu pose "habis nendang" (detik) dan arahnya, untuk animasi. */
+    private double kickPoseLeft;
+    private Direction kickPoseDirection;
 
     public ReentrantLock getWorldLock() {
         return worldLock;
@@ -149,6 +155,42 @@ public class GameContext {
             score = 0;
             remainingTime = initialTimeSeconds;
             bossPhaseManager = null;
+            kickArmed = false;
+            kickPoseLeft = 0;
+            kickPoseDirection = null;
         });
+    }
+
+    public boolean isKickArmed() {
+        return kickArmed;
+    }
+
+    public void setKickArmed(boolean kickArmed) {
+        this.kickArmed = kickArmed;
+    }
+
+    /** Lama pose "habis nendang" ditampilkan (detik). */
+    public static final double KICK_POSE_SECONDS = 0.25;
+
+    /** Dipanggil saat tendangan berhasil: Player tampil mengangkat kaki ke arah {@code dir}. */
+    public void startKickPose(Direction dir) {
+        kickPoseDirection = dir;
+        kickPoseLeft = KICK_POSE_SECONDS;
+    }
+
+    /** Mengurangi sisa waktu pose; dipanggil tiap frame. */
+    public void tickKickPose(double dtSeconds) {
+        if (kickPoseLeft > 0) {
+            kickPoseLeft -= dtSeconds;
+            if (kickPoseLeft <= 0) {
+                kickPoseLeft = 0;
+                kickPoseDirection = null;
+            }
+        }
+    }
+
+    /** @return arah tendangan kalau Player sedang dalam pose kick, null kalau tidak */
+    public Direction getKickPoseDirection() {
+        return kickPoseDirection;
     }
 }

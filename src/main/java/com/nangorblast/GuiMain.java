@@ -201,6 +201,7 @@ public final class GuiMain {
             while (true) {
                 renderer.setBanner(null, null);
                 renderer.setStatusMessage("WASD gerak | B bomb | N/E ganti bomb | Q ledakin remote | "
+                        + config.keyFor(GameAction.KICK) + "+WASD tendang | "
                         + pauseKey + " pause | F fullscreen | M suara");
                 keys.clear();
                 commands.clear();

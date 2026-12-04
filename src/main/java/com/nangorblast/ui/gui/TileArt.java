@@ -35,6 +35,31 @@ final class TileArt {
             "..kttttk..",
             "..kk..kk.."
     };
+    // pose habis nendang bomb (B02): satu kaki terangkat ke arah tendangan
+    private static final String[] PLAYER_KICK_RIGHT = {
+            "...kkkk...",
+            "..kttttk..",
+            ".kttttttk.",
+            ".kskssksk.",
+            ".kssssssk.",
+            "..kssssk..",
+            ".kttttttk.",
+            ".kttoottkk",
+            "..kttttkkk",
+            "..kk......"
+    };
+    private static final String[] PLAYER_KICK_LEFT = {
+            "...kkkk...",
+            "..kttttk..",
+            ".kttttttk.",
+            ".kskssksk.",
+            ".kssssssk.",
+            "..kssssk..",
+            ".kttttttk.",
+            "kkttoottk.",
+            "kkkttttk..",
+            "......kk.."
+    };
     private static final String[] ENEMY = {
             "..........",
             "...kkkk...",
@@ -308,6 +333,8 @@ final class TileArt {
         }
         switch (symbol) {
             case 'P' -> sprite(g, PLAYER, x, y, size, bob(t, 0));
+            case '>' -> sprite(g, PLAYER_KICK_RIGHT, x, y, size, 0);
+            case '<' -> sprite(g, PLAYER_KICK_LEFT, x, y, size, 0);
             case 'o' -> sprite(g, BOMB, x, y, size, 0);
             case 'O' -> sprite(g, PUMPED_BOMB, x, y, size, 0);
             case '@' -> sprite(g, REMOTE_BOMB, x, y, size, 0);
