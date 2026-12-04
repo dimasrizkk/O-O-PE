@@ -19,7 +19,8 @@ Dengan Make:
 
 ```sh
 make build   # compile + test + buat fat jar
-make run     # jalankan permainan
+make run     # jalankan permainan (terminal)
+make gui     # jalankan permainan versi GUI (Swing)
 make test    # jalankan unit test
 make clean   # hapus hasil build
 ```
@@ -28,7 +29,8 @@ Tanpa Make:
 
 ```sh
 ./gradlew build                                  # Windows: gradlew.bat build
-java -jar build/libs/nangor-blast-0.1.0-all.jar
+java -jar build/libs/nangor-blast-0.1.0-all.jar                              # terminal
+java -cp build/libs/nangor-blast-0.1.0-all.jar com.nangorblast.GuiMain       # GUI
 ```
 
 > Jalankan dari terminal (Windows Terminal / PowerShell / bash), bukan lewat `gradlew run`.
@@ -44,7 +46,9 @@ Log permainan ditulis ke `logs/nangor-blast.log` (bukan ke layar).
 | B | Pasang bomb |
 | N | Pilih Normal Bomb |
 | E | Pilih Pumped Bomb |
+| R | Pilih Remote Bomb |
 | Q | Detonate Remote Bomb |
+| K, lalu W / A / S / D | Tendang bomb ke arah yang dipilih (bonus B02) |
 | P | Pause |
 
 Key binding dapat diubah di `config/game.properties`.
@@ -63,13 +67,20 @@ Key binding dapat diubah di `config/game.properties`.
 | Kode | Fitur | Penanggung Jawab | Status |
 |---|---|---|---|
 | — | Build Gradle, Makefile, logging SLF4J | Dimas | Selesai |
-| F00 | Inisialisasi permainan, validasi map, restart | Dimas (inisialisasi, restart), Azka (validasi map) | Sebagian |
-| F01 | Player | Hakim | Belum |
-| F02 | Bomb (Normal, Pumped, Remote) | Hakim | Belum |
-| F03 | Explosion | Hakim | Belum |
-| F04 | Block (Indestructible, Destructible) | Azka | Sebagian |
-| F05 | Enemy (Normal Enemy dan Boss Hades) | Tio | Belum |
-| F06 | Power-Up | Hakim | Belum |
-| F07 | Map Red Mountain dan Lava Tile | Azka | Sebagian |
-| F08 | Score | Dimas | Sebagian |
-| F09 | Game Flow (menu, state, game process, game over, pause) | Dimas | Sebagian |
+| F00 | Inisialisasi permainan, validasi map, restart | Dimas (inisialisasi, restart), Azka (validasi map) | Selesai |
+| F01 | Player | Hakim | Selesai |
+| F02 | Bomb (Normal, Pumped, Remote) | Hakim | Selesai |
+| F03 | Explosion | Hakim | Selesai |
+| F04 | Block (Indestructible, Destructible) | Azka | Selesai |
+| F05 | Enemy (Normal Enemy dan Boss Hades) | Tio | Selesai |
+| F06 | Power-Up | Hakim | Selesai |
+| F07 | Map Red Mountain dan Lava Tile | Azka | Selesai |
+| F08 | Score | Dimas | Selesai |
+| F09 | Game Flow (menu, state, game process, game over, pause) | Dimas | Selesai |
+
+## Fitur Bonus
+
+| Kode | Fitur | Penanggung Jawab | Status |
+|---|---|---|---|
+| B01 | GUI (Swing) dengan tema Red Mountain, backsound, dan sound effect | Azka | Selesai |
+| B02 | Bomb Kick: tekan K lalu arah, bomb meluncur paling jauh 3 tile, dengan animasi pose nendang | Dimas | Selesai |
