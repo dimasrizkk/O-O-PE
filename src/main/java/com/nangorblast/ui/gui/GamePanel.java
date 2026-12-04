@@ -199,9 +199,7 @@ class GamePanel extends JPanel {
             g.setColor(selected ? LAVA : CREAM_DARK);
             g.fillRect(btnX + 4, y + 4, btnW - 8, btnH - 8);
 
-            String option = options.get(i);
-            String sep = option.length() > 14 ? " " : "  ";
-            String label = (i + 1) + sep + option;
+            String label = options.get(i);
             int s = 3;
             while (s > 1 && PixelFont.width(label, s) > btnW - 24) {
                 s--;
